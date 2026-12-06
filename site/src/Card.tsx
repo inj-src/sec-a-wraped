@@ -161,6 +161,7 @@ const hash = (n: number) => {
 /* Feed scaling: a card shrinks the further it sits from the middle, so the neighbours peeking in
    above and below read as "next", and a card grows to full size as it arrives. */
 const PEEK_SCALE = 0.84;
+const RAIL_ROOM = 26;
 function scaleByDistance(sw: SwiperT) {
   sw.slides.forEach((el) => {
     const pr = (el as HTMLElement & { progress: number }).progress;
@@ -219,7 +220,8 @@ export function CardStudio({ p, compact, extra, people }: {
     const ro = new ResizeObserver(() => {
       const w = el.clientWidth, h = el.clientHeight;
       if (!w || !h) return;
-      const cardH = Math.min(w * (format.h / format.w), h * 0.78);
+      // Leave room on both sides for the rail, which straddles the card's right edge.
+      const cardH = Math.min((w - RAIL_ROOM * 2) * (format.h / format.w), h * 0.78);
       setSpv(Math.max(1.2, h / (cardH + 8)));
       setCardBox({ w: cardH * (format.w / format.h), h: cardH });
     });
@@ -301,8 +303,8 @@ export function CardStudio({ p, compact, extra, people }: {
           </Swiper>
           <div className="smsg" role="status">{msg}</div>
         </div>
-        {/* Side rail, like a short-video app: floats on the middle card's lower right; each button
-            cycles or acts on that card. */}
+        {/* Side rail, like a short-video app: straddles the middle card's right edge, lower half;
+            each button cycles or acts on that card. */}
         <div className="rail">
           <button className="rbtn" onClick={() => { setStyle((style + 1) % STYLES.length); setTheme(0); }} aria-label={`Card style: ${st.label}. Tap for the next style`}>
             <span className="rico">{st.id === "bento" ? <BentoIcon /> : <PosterIcon />}</span>

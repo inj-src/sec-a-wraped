@@ -4,6 +4,7 @@ import { MONTHS, MONTHS_LONG, fmt, monthSeries, parseRoll } from "./data";
 import { Arrow, Avatar, Bubble, FitText, Swap, CountUp, Lightbox, MediaView, R, SharedMedia, SysLine, Tile, useReveal } from "./ui";
 import { AnimatePresence, motion } from "motion/react";
 import { Swiper, SwiperSlide } from "swiper/react";
+import * as Tooltip from "@radix-ui/react-tooltip";
 import { EffectCards, Mousewheel } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/effect-cards";
@@ -140,28 +141,47 @@ function Owners({ s }: { s: Site }) {
 }
 
 /** Hold a tile (~0.45 s) to open it; a tap or a scroll does nothing to it. */
-function useLongPress(onLong: () => void, ms = 450) {
+/** Press and hold calls `onLong`; a quick tap that didn't move calls `onTap`. */
+function useLongPress(onLong: () => void, onTap?: () => void, ms = 450) {
   const t = useRef(0), start = useRef<{ x: number; y: number } | null>(null);
   const cancel = () => { clearTimeout(t.current); start.current = null; };
   return {
     onPointerDown: (e: React.PointerEvent) => { start.current = { x: e.clientX, y: e.clientY }; t.current = window.setTimeout(() => { start.current = null; onLong(); }, ms); },
     onPointerMove: (e: React.PointerEvent) => { const s0 = start.current; if (s0 && Math.hypot(e.clientX - s0.x, e.clientY - s0.y) > 8) cancel(); },
-    onPointerUp: cancel, onPointerCancel: cancel, onPointerLeave: cancel,
+    onPointerUp: () => { const tap = !!start.current; cancel(); if (tap) onTap?.(); },
+    onPointerCancel: cancel, onPointerLeave: cancel,
     onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
   };
 }
 
 function MediaTile({ m, i, open, onOpen }: { m: Msg; i: number; open: boolean; onOpen: () => void }) {
-  const press = useLongPress(onOpen);
+  // A quick tap only explains the gesture: "Hold to view" for a moment, then it goes away.
+  const [tip, setTip] = useState(false);
+  const tipT = useRef(0);
+  useEffect(() => () => clearTimeout(tipT.current), []);
+  const showTip = () => { setTip(true); clearTimeout(tipT.current); tipT.current = window.setTimeout(() => setTip(false), 1600); };
+  const press = useLongPress(() => { setTip(false); onOpen(); }, showTip);
   const x = m.media[0];
   // While open, the picture lives in the lightbox; a same-shaped spacer keeps the grid still.
   return (
     <R i={i}>
-      <div className="mcell" role="button" tabIndex={0} aria-label={`Post by ${m.who}. Press and hold, or press Enter, to open`}
-        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } }} {...press}>
-        {open ? <div style={{ aspectRatio: x.w && x.h ? `${x.w} / ${x.h}` : "1" }} /> : <SharedMedia m={x} id={`media-${m.id}`} radius={16} />}
-        {x.type === "video" && !open && <span className="play" aria-hidden>▶</span>}
-      </div>
+      <Tooltip.Root open={tip && !open} onOpenChange={(v) => { if (!v) setTip(false); }}>
+        <Tooltip.Trigger asChild>
+          <div className="mcell" role="button" tabIndex={0} aria-label={`Post by ${m.who}. Press and hold, or press Enter, to open`}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } }} {...press}
+            // Radix closes a tooltip when its trigger is clicked; the tap is what opens this one.
+            onClick={(e) => e.preventDefault()}>
+            {open ? <div style={{ aspectRatio: x.w && x.h ? `${x.w} / ${x.h}` : "1" }} /> : <SharedMedia m={x} id={`media-${m.id}`} radius={16} />}
+            {x.type === "video" && !open && <span className="play" aria-hidden>▶</span>}
+          </div>
+        </Tooltip.Trigger>
+        <Tooltip.Portal>
+          <Tooltip.Content className="tip" side="top" sideOffset={6} collisionPadding={12}>
+            Hold to view
+            <Tooltip.Arrow className="tiparrow" width={10} height={5} />
+          </Tooltip.Content>
+        </Tooltip.Portal>
+      </Tooltip.Root>
     </R>
   );
 }
@@ -190,6 +210,7 @@ function TopMedia({ s, c }: { s: Site; c: Ctx }) {
     <>
       <div className="label" style={{ color: C.lime }}>Top images & videos</div>
       <Swap on={on} className="body h2" style={{ marginTop: 10 }} a={"Some posts said it without words…"} b={"The posts that got the most reactions."} />
+      <Tooltip.Provider delayDuration={0}>
       <motion.div layoutScroll className={`mscroll ${on ? "on" : ""}`} data-no-nav onPointerDown={() => setReading(true)} onWheel={() => setReading(true)}>
         <div className="mcols">
           {masonry([...top, ...vital]).map((col, k) => (
@@ -199,6 +220,7 @@ function TopMedia({ s, c }: { s: Site; c: Ctx }) {
           ))}
         </div>
       </motion.div>
+      </Tooltip.Provider>
       <AnimatePresence>{open && <Lightbox key={open.id} m={open} id={`media-${open.id}`} onClose={() => setOpen(null)} />}</AnimatePresence>
     </>
   );
