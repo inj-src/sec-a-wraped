@@ -269,12 +269,27 @@ function RoutineHero({ s }: { s: Site }) {
 const STREAM_START = 700;
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const streamGap = (m: Msg) => (m.media.length ? 1500 : 650);
-export const routineStreamMs = (s: Site) => s.group.routine.stream.reduce((a, m) => a + streamGap(m), STREAM_START) + 2600;
+export const routineStreamMs = (s: Site) => s.group.routine.stream.reduce((a, m) => a + streamGap(m), STREAM_START) + 4000;
 
-function RoutineStream({ s }: { s: Site }) {
+function RoutineStream({ s, c }: { s: Site; c: Ctx }) {
   const list = s.group.routine.stream;
   const [shown, setShown] = useState(() => (reducedMotion() ? list.length : 0));
   const box = useRef<HTMLDivElement>(null);
+  // Once everything is in, the list scrolls. Start at the bottom so nothing moves, and hold the
+  // slide as soon as someone touches or scrolls it, so it doesn't advance while they read.
+  const done = shown >= list.length;
+  const [reading, setReading] = useState(false);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!done || !el) return;
+    // Pin to the bottom now and again once the last message's entrance (and any media) settles.
+    const pin = () => { el.scrollTop = el.scrollHeight; };
+    pin();
+    const t = setTimeout(pin, 480);
+    return () => clearTimeout(t);
+  }, [done]);
+  useEffect(() => c.hold(reading), [reading, c]);
+  const engage = () => { if (done && !reading) setReading(true); };
   useEffect(() => {
     if (shown >= list.length) return;
     const t = setTimeout(() => setShown((k) => k + 1), shown === 0 ? STREAM_START : streamGap(list[shown - 1]));
@@ -300,7 +315,8 @@ function RoutineStream({ s }: { s: Site }) {
     <>
       <div className="label">Aabir, update the routine</div>
       <div className="display" style={{ fontSize: "10cqw", marginTop: 12 }}>The chat, every time.</div>
-      <div className="rstream" ref={box} aria-live="polite">
+      <div className={`rstream${done ? " done" : ""}`} ref={box} aria-live="polite" data-no-nav={done || undefined}
+        onPointerDown={engage} onWheel={engage} onTouchStart={engage}>
         <div className="chain">
           {list.slice(0, shown).map((m, i) => (
             <div key={m.id} className="sin"><Bubble m={m} compact time={i === 0 || m.t.slice(0, 6) !== list[i - 1].t.slice(0, 6)} /></div>
@@ -551,7 +567,7 @@ export function buildSlides(s: Site, person: Person | null): Slide[] {
     { id: "wave-end", bg: C.tangerine, duration: 8000, render: () => <WaveEnd s={s} /> },
     { id: "routine", bg: C.ink, duration: 9000, render: () => <RoutineCount s={s} /> },
     { id: "routine-hero", bg: C.lime, duration: 10000, render: () => <RoutineHero s={s} /> },
-    { id: "routine-stream", bg: C.lilac, duration: routineStreamMs(s), render: () => <RoutineStream s={s} /> },
+    { id: "routine-stream", bg: C.lilac, duration: routineStreamMs(s), render: (c) => <RoutineStream s={s} c={c} /> },
     ...Array.from({ length: Math.ceil(s.group.larp.length / LARP_PER_SLIDE) }, (_, k): Slide => (
       { id: `larp-${k + 1}`, bg: C.green, duration: k === 0 ? 12000 : 10000, render: () => <Larp s={s} part={k} /> })),
     ...s.group.quiz.map((_, n): Slide => ({ id: `quiz-${n}`, bg: [C.tangerine, C.cobalt, C.pink][n % 3], duration: Infinity, render: (c) => <Quiz s={s} n={n} c={c} /> })),
