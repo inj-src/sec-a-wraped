@@ -669,10 +669,12 @@ function PPeople({ p }: { p: Person }) {
 function PCard({ s, p, c }: { s: Site; p: Person; c: Ctx }) {
   useEffect(() => c.hold(true), [c]);
   return (
-    <CardStudio p={p} compact people={Object.values(s.people)} extra={(cur) => <>
-      <a className="btn ghost" href={`#/me/${cur.roll}`}>See more <Arrow /></a>
-      <button className="btn ghost icon" onClick={c.restart} aria-label="Watch again" title="Watch again">↺</button>
-    </>} />
+    <CardStudio p={p} compact people={Object.values(s.people)} extra={(cur) => (
+      <a className="rbtn" href={`#/me/${cur.roll}`} aria-label={`See more about ${cur.name}`}>
+        <span className="rico"><Arrow /></span>
+        <span className="rlab">See more</span>
+      </a>
+    )} />
   );
 }
 

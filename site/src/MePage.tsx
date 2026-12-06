@@ -130,7 +130,7 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
           )}
         </div>
       </main>
-      <footer className="wrap footer">Private page for RUET CSE 23, Section A. <a href="#/">Back to home</a></footer>
+      <footer className="wrap footer"><a href="#/">Back to home</a></footer>
     </div>
   );
 }

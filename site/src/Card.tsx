@@ -3,11 +3,10 @@ import type { Person } from "./data";
 import { MONTHS_LONG, fmt, hourLabel } from "./data";
 import { Arrow, FitText } from "./ui";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { EffectCreative, Mousewheel, Virtual } from "swiper/modules";
+import { Mousewheel, Virtual } from "swiper/modules";
 import type { Swiper as SwiperT } from "swiper";
 import "swiper/css";
 import "swiper/css/virtual";
-import "swiper/css/effect-creative";
 
 /* Share card studio. Like git-wrapped's share sheet: several card styles, a colour theme per style,
    and two export sizes. Cards are laid out at 360 px wide and exported at 3x (1080 px). */
@@ -159,6 +158,38 @@ const hash = (n: number) => {
   return (x ^ (x >>> 16)) >>> 0;
 };
 
+/* Feed scaling: a card shrinks the further it sits from the middle, so the neighbours peeking in
+   above and below read as "next", and a card grows to full size as it arrives. */
+const PEEK_SCALE = 0.84;
+function scaleByDistance(sw: SwiperT) {
+  sw.slides.forEach((el) => {
+    const pr = (el as HTMLElement & { progress: number }).progress;
+    const d = Math.min(1, Math.abs(pr));
+    const inner = el.firstElementChild as HTMLElement | null;
+    if (!inner) return;
+    // Shrink towards the middle card (top edge for the card below, bottom edge for the one above),
+    // so the neighbours stay close instead of drifting away as they shrink.
+    inner.style.transformOrigin = pr < 0 ? "50% 0" : "50% 100%";
+    inner.style.transform = `scale(${1 - (1 - PEEK_SCALE) * d})`;
+  });
+}
+function easeScale(sw: SwiperT, ms: number) {
+  sw.slides.forEach((el) => {
+    const inner = el.firstElementChild as HTMLElement | null;
+    if (inner) inner.style.transitionDuration = `${ms}ms`;
+  });
+}
+
+const PosterIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden><rect x="5" y="2.5" width="14" height="19" rx="2.5" stroke="currentColor" strokeWidth="2.2" /><path d="M8.5 8h7M8.5 12h4.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
+);
+const BentoIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden><rect x="3" y="3" width="8" height="10" rx="2" stroke="currentColor" strokeWidth="2.2" /><rect x="13" y="3" width="8" height="6" rx="2" stroke="currentColor" strokeWidth="2.2" /><rect x="3" y="15" width="8" height="6" rx="2" stroke="currentColor" strokeWidth="2.2" /><rect x="13" y="11" width="8" height="10" rx="2" stroke="currentColor" strokeWidth="2.2" /></svg>
+);
+const ShareIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+);
+
 /** Card picker + export. `compact` is the last story slide; the full one is the See more page. */
 export function CardStudio({ p, compact, extra, people }: {
   p: Person; compact?: boolean; extra?: ReactNode | ((cur: Person) => ReactNode);
@@ -177,6 +208,30 @@ export function CardStudio({ p, compact, extra, people }: {
   const carousel = !!compact && others.length > 0;
   const at = (i: number) => (i === HOME ? p : others[hash(i) % others.length]);
   const [pos, setPos] = useState(HOME);
+  // Feed: size each slot to the card's height (the card is often limited by the strip's width), so
+  // the neighbours above and below always peek in by the same amount.
+  const [spv, setSpv] = useState(1.32);
+  useLayoutEffect(() => {
+    const el = strip.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      const w = el.clientWidth, h = el.clientHeight;
+      if (!w || !h) return;
+      const cardH = Math.min(w * (format.h / format.w), h * 0.78);
+      setSpv(Math.max(1.2, h / (cardH + 8)));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [carousel, format.w, format.h]);
+  // A new slot size moves every slide; re-measure and re-scale once Swiper has taken it.
+  const sw = useRef<SwiperT | null>(null);
+  useEffect(() => {
+    const x = sw.current;
+    if (!x || x.destroyed) return;
+    x.update();
+    x.updateProgress();
+    scaleByDistance(x);
+  }, [spv]);
   const cur = carousel ? at(pos) : p;
   const fileName = `sec-a-wrapped-${cur.roll}-${st.id}.png`;
   // The card on screen: in the carousel that is the active slide's card, not the first one rendered.
@@ -216,28 +271,64 @@ export function CardStudio({ p, compact, extra, people }: {
     } finally { setBusy(""); }
   };
 
-  return (
-    <div className={`studio${compact ? " compact" : ""}`} data-no-nav>
-      {carousel ? (
+  const swatch = (t: Theme) => `linear-gradient(135deg, ${t.bg} 50%, ${t.tiles[0] ?? t.accent} 50%)`;
+  const more = typeof extra === "function" ? extra(cur) : extra;
+
+  if (carousel) {
+    // Cards cycle through the style's colour themes by position, so the neighbours above and below
+    // are always a different colour; the colour button shifts the whole cycle by one.
+    const n = st.themes.length;
+    const themeAt = (i: number) => (((theme + i - HOME) % n) + n) % n;
+    const th = st.themes[themeAt(pos)];
+    return (
+      <div className="studio compact" data-no-nav>
         <div className="cstrip" ref={strip}>
-          {/* The next two cards peek out below, smaller, so there is clearly more to swipe; the one
-              swiped away flies off the top with a tilt. */}
-          <Swiper modules={[Virtual, Mousewheel, EffectCreative]} direction="vertical" virtual={{ addSlidesBefore: 1, addSlidesAfter: 3 }} initialSlide={HOME}
-            mousewheel={{ forceToAxis: true, thresholdDelta: 12 }} grabCursor effect="creative"
-            creativeEffect={{ limitProgress: 2, prev: { translate: [0, "-120%", 0], rotate: [0, 0, -9], scale: 0.92 }, next: { translate: [0, "7%", 0], scale: 0.94 } }}
+          {/* A vertical feed: the card in the middle full size, the ones above and below peeking in
+              smaller. A card grows to full size as it reaches the middle. */}
+          <Swiper modules={[Virtual, Mousewheel]} direction="vertical" virtual={{ addSlidesBefore: 2, addSlidesAfter: 2 }} initialSlide={HOME}
+            slidesPerView={spv} centeredSlides spaceBetween={8} watchSlidesProgress
+            mousewheel={{ forceToAxis: true, thresholdDelta: 12 }} grabCursor
+            onProgress={scaleByDistance} onSetTranslate={scaleByDistance} onSwiper={(x: SwiperT) => { sw.current = x; }} onAfterInit={scaleByDistance} onUpdate={scaleByDistance} onResize={scaleByDistance} onVirtualUpdate={scaleByDistance} onSetTransition={easeScale}
             onSlideChange={(sw: SwiperT) => setPos(sw.activeIndex)} className="cswiper">
             {Array.from({ length: SPAN }, (_, i) => (
               <SwiperSlide key={i} virtualIndex={i}>
-                <Fit w={format.w} h={format.h}><ShareCard p={at(i)} style={style} theme={theme} format={format} /></Fit>
+                <div className="cscale"><Fit w={format.w} h={format.h}><ShareCard p={at(i)} style={style} theme={themeAt(i)} format={format} /></Fit></div>
               </SwiperSlide>
             ))}
           </Swiper>
+          <div className="smsg" role="status">{msg}</div>
         </div>
-      ) : (
-        <Fit w={format.w} h={format.h}>
-          <ShareCard ref={ref} p={p} style={style} theme={theme} format={format} />
-        </Fit>
-      )}
+        {/* Side rail, like a short-video app: each button cycles or acts on the card in the middle. */}
+        <div className="rail">
+          <button className="rbtn" onClick={() => { setStyle((style + 1) % STYLES.length); setTheme(0); }} aria-label={`Card style: ${st.label}. Tap for the next style`}>
+            <span className="rico">{st.id === "bento" ? <BentoIcon /> : <PosterIcon />}</span>
+            <span className="rlab">{st.label}</span>
+          </button>
+          <button className="rbtn" onClick={() => setTheme((theme + 1) % st.themes.length)} aria-label={`Colours: ${th.name}. Tap for the next colours`}>
+            <span className="rico swatch" style={{ background: swatch(th) }} />
+            <span className="rlab">Colour</span>
+          </button>
+          {canShare && (
+            <button className="rbtn" onClick={share} disabled={!!busy} aria-label="Share card">
+              <span className="rico"><ShareIcon /></span>
+              <span className="rlab">{busy === "share" ? "…" : "Share"}</span>
+            </button>
+          )}
+          <button className="rbtn" onClick={save} disabled={!!busy} aria-label="Save image">
+            <span className="rico"><Arrow dir="down" /></span>
+            <span className="rlab">{busy === "save" ? "Saving" : "Save"}</span>
+          </button>
+          {more}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="studio" data-no-nav>
+      <Fit w={format.w} h={format.h}>
+        <ShareCard ref={ref} p={p} style={style} theme={theme} format={format} />
+      </Fit>
       <div className="ctl">
         <div className="seg" role="tablist" aria-label="Card style">
           {STYLES.map((s, i) => (
@@ -247,7 +338,7 @@ export function CardStudio({ p, compact, extra, people }: {
         <div className="swatches" role="radiogroup" aria-label="Card colours">
           {st.themes.map((t, i) => (
             <button key={t.name} role="radio" aria-checked={i === theme} aria-label={t.name} title={t.name} className={i === theme ? "on" : ""}
-              onClick={() => setTheme(i)} style={{ background: `linear-gradient(135deg, ${t.bg} 50%, ${t.tiles[0] ?? t.accent} 50%)` }} />
+              onClick={() => setTheme(i)} style={{ background: swatch(t) }} />
           ))}
           {!compact && <span className="label tname">{st.themes[theme].name}</span>}
         </div>
@@ -255,9 +346,8 @@ export function CardStudio({ p, compact, extra, people }: {
       <div className="acts">
         {canShare && <button className="btn lime" onClick={share} disabled={!!busy}>{busy === "share" ? "Preparing…" : "Share card"}</button>}
         <button className={`btn ${canShare ? "ghost" : "lime"}`} onClick={save} disabled={!!busy}>{busy === "save" ? "Saving…" : <>Save image <Arrow dir="down" /></>}</button>
-        {typeof extra === "function" ? extra(cur) : extra}
+        {more}
       </div>
-      {carousel && <div className="label chint">{cur.roll === p.roll ? "Swipe up for a random classmate's card" : `${cur.name} · swipe for another`}</div>}
       <div className="smsg" role="status">{msg}</div>
     </div>
   );
