@@ -16,7 +16,9 @@ function useVisits() {
   const [n, setN] = useState<string | null>(null);
   useEffect(() => {
     const ctl = new AbortController();
-    fetch("https://secawrapped.goatcounter.com/counter/TOTAL.json", { signal: ctl.signal })
+    // start= asks for "everything since the site existed" (the same total); the bare URL kept serving a
+    // "0" GoatCounter cached before the first visit arrived.
+    fetch("https://secawrapped.goatcounter.com/counter/TOTAL.json?start=2026-01-01", { signal: ctl.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => { if (d?.count && d.count !== "0") setN(d.count); })
       .catch(() => { /* offline or blocked: show nothing */ });
