@@ -407,11 +407,11 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
             </motion.div>
           </Band>
 
-          {/* 05 · Hid: four counts as a ruled 2×2 grid; "unsent" wears a strike-through. */}
+          {/* 05 · Hid: four counts as a ruled 2×2 grid. */}
           <Band ch={chapters[4]} n={5} total={total} tone="tangerine" kicker="The stuff you hid" title={titles.hid} refCb={reg(4)}>
             <div className="me-hid">
               {([
-                ["Unsent", st.unsent, st.unsent === 1 ? "message you took back" : "messages you took back", st.unsent > 0 ? "strike" : ""],
+                ["Unsent", st.unsent, st.unsent === 1 ? "message you took back" : "messages you took back", ""],
                 ["Edited", st.edited, st.edited === 1 ? "second draft" : "second drafts", ""],
                 ["Bumps", st.bumps, st.bumps === 1 ? "old message you dragged back up" : "old messages you dragged back up", ""],
                 ["@everyone", st.everyone, `${st.everyone === 1 ? "time" : "times"} you pinged all\u00a0${p.of}`, ""],
