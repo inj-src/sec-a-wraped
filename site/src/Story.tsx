@@ -3,6 +3,8 @@ import type { Site } from "./data";
 import { buildSlides, type Ctx } from "./slides";
 import { Arrow, CloseIcon, SlideIntercept } from "./ui";
 
+const NEXT_AFTER = 3500;
+
 const fgFor = (hex: string) => {
   const n = hex.replace("#", "");
   const l = 0.299 * parseInt(n.slice(0, 2), 16) + 0.587 * parseInt(n.slice(2, 4), 16) + 0.114 * parseInt(n.slice(4, 6), 16);
@@ -69,6 +71,16 @@ export function Story({ site, initialRoll, initialSlide }: { site: Site; initial
   }), [next]);
 
   const slide = slides[idx];
+
+  // A slide that waits on the viewer (reading a stream, a quiz, the podium) stops the timer. If it
+  // stays stopped for a while, a Next button slides up so nobody is stuck guessing how to move on.
+  const [showNext, setShowNext] = useState(false);
+  useEffect(() => {
+    setShowNext(false);
+    if (!slideHold || idx >= slides.length - 1) return;
+    const t = setTimeout(() => setShowNext(true), NEXT_AFTER);
+    return () => clearTimeout(t);
+  }, [slideHold, idx, slides.length]);
 
   // Keep the URL on the current slide. replaceState, so Back leaves the story instead of
   // stepping through every slide, and no hashchange fires to remount the player.
@@ -150,6 +162,11 @@ export function Story({ site, initialRoll, initialSlide }: { site: Site; initial
         <div key={`${gen}-${slide.id}`} className={`slide${prev !== null ? ` enter${idx % 2 ? " alt" : ""}` : ""}`} style={{ background: slide.bg, color: fg }}>
           <SlideIntercept.Provider value={ctx.intercept}>{slide.render(ctx)}</SlideIntercept.Provider>
         </div>
+        {showNext && (
+          <button key={slide.id} className="nextkick" style={{ background: fg, color: slide.bg }} onClick={next} data-no-nav>
+            Next <Arrow />
+          </button>
+        )}
         <div className="bars" style={{ color: fg }} aria-hidden>
           {slides.map((s, i) => (
             <div key={s.id} className={`bar${i < idx ? " done" : ""}`}>
