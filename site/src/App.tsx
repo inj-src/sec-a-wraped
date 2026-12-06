@@ -28,7 +28,7 @@ export default function App() {
   const story = hash.match(/^#\/story(?:\/(\d+))?(?:\/([\w-]+))?/);
   if (story) return <Story key={story[1] ?? "class"} site={site} initialRoll={story[1] ?? null} initialSlide={story[2] ?? null} />;
   const me = hash.match(/^#\/me\/(\d+)/);
-  if (me) return <MePage site={site} roll={me[1]} />;
+  if (me) return <MePage key={me[1]} site={site} roll={me[1]} />;
   return <Landing site={site} />;
 }
 

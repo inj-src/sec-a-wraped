@@ -154,7 +154,8 @@ export function Avatar({ pid, name, size = 28 }: { pid: string; name: string; si
   const st: CSSProperties = { width: size, height: size, fontSize: size * 0.45 };
   if (src) return <img className="av" src={src} alt="" style={st} loading="lazy" />;
   const bg = AV_BG[[...pid].reduce((a, c) => a + c.charCodeAt(0), 0) % AV_BG.length];
-  return <span className="av" style={{ ...st, background: bg }} aria-hidden>{name.slice(0, 1)}</span>;
+  // Paper text on cobalt (ink on cobalt is too dark to read); ink on every other colour.
+  return <span className="av" style={{ ...st, background: bg, ...(bg === "#2E3BFF" ? { color: "#F6F4EE" } : {}) }} aria-hidden>{name.slice(0, 1)}</span>;
 }
 
 const ReplyIcon = () => (
