@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Site } from "./data";
 import { MONTHS_LONG, fmt, hourLabel, hourSeries, monthSeries, seenRoll } from "./data";
 import { Arrow } from "./ui";
@@ -7,6 +7,22 @@ export function Logo() {
   return (
     <a href="#/" className="logo"><i>A</i>SEC A Wrapped <small>2026</small></a>
   );
+}
+
+/** The site's total visits from GoatCounter, already formatted ("1,284"). Null until it arrives, and it
+ *  stays null if the request fails or is blocked (ad blockers often block it), so the line just doesn't
+ *  show. GoatCounter caches the number for up to four hours. */
+function useVisits() {
+  const [n, setN] = useState<string | null>(null);
+  useEffect(() => {
+    const ctl = new AbortController();
+    fetch("https://secawrapped.goatcounter.com/counter/TOTAL.json", { signal: ctl.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d?.count && d.count !== "0") setN(d.count); })
+      .catch(() => { /* offline or blocked: show nothing */ });
+    return () => ctl.abort();
+  }, []);
+  return n;
 }
 
 function Heat({ daily }: { daily: Record<string, number> }) {
@@ -30,6 +46,7 @@ function Heat({ daily }: { daily: Record<string, number> }) {
 /** Home: no roll box. Everyone watches the class story first; the roll is asked at the end. */
 export function Landing({ site }: { site: Site }) {
   const g = site.group;
+  const visits = useVisits();
   const names = useMemo(() => Object.values(site.people).filter((p) => p.messages > 0).map((p) => p.name).sort(), [site]);
   const hs = hourSeries(g.hours);
   const peak = hs.indexOf(Math.max(...hs));
@@ -85,7 +102,10 @@ export function Landing({ site }: { site: Site }) {
         </div>
         <div className="names" aria-hidden>{[...names, ...names].map((n, i) => <span key={i}>{n}</span>)}</div>
       </section>
-      <footer className="wrap footer">Data from the group chat, {site.range}.</footer>
+      <footer className="wrap footer">
+        Data from the group chat, {site.range}.
+        {visits && <span className="visits">Opened {visits} times.</span>}
+      </footer>
     </div>
   );
 }
