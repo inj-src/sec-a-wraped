@@ -206,7 +206,7 @@ const minutesBetween = (a: string, b: string) => {
   return Math.max(1, m(b) - m(a));
 };
 
-/** Student of the Year: the copy-paste wave rolls in fast, then Maisum arrives and finds out. */
+/** Student of the Year: the copy-paste wave rolls in, and stops just before Maisum shows up. */
 const isCopy = (m: Msg) => /student of the year|congratulations/i.test(m.text);
 const isBump = (m: Msg) => / bumped .+message$/.test(m.text);
 const waveGap: Gap = (m) => (isBump(m) ? 380 : isCopy(m) ? 480 : 900);
@@ -231,7 +231,7 @@ function Wave({ s, c }: { s: Site; c: Ctx }) {
 
 function WaveEnd({ s }: { s: Site }) {
   const on = useReveal();
-  const m = s.group.wave.find((x) => /ye kya hua/i.test(x.text));
+  const m = s.group.wave_end;
   return (
     <>
       <div className="label">Meanwhile, Maisum</div>
@@ -684,11 +684,11 @@ function PPeople({ p }: { p: Person }) {
   );
 }
 
-function PCard({ p, c }: { p: Person; c: Ctx }) {
+function PCard({ s, p, c }: { s: Site; p: Person; c: Ctx }) {
   useEffect(() => c.hold(true), [c]);
   return (
-    <CardStudio p={p} compact extra={<>
-      <a className="btn ghost" href={`#/me/${p.roll}`}>See more <Arrow /></a>
+    <CardStudio p={p} compact people={Object.values(s.people)} extra={(cur) => <>
+      <a className="btn ghost" href={`#/me/${cur.roll}`}>See more <Arrow /></a>
       <button className="btn ghost icon" onClick={c.restart} aria-label="Watch again" title="Watch again">↺</button>
     </>} />
   );
@@ -733,7 +733,7 @@ export function buildSlides(s: Site, person: Person | null): Slide[] {
       { id: "p-intro", bg: C.lime, duration: 6000, render: (c) => <PIntro p={person} c={c} /> },
       { id: "p-archetype", bg: C.pink, duration: 9000, render: () => <PArchetype p={person} /> },
       { id: "p-people", bg: C.green, duration: 10000, render: () => <PPeople p={person} /> },
-      { id: "p-card", bg: C.ink, duration: Infinity, render: (c) => <PCard p={person} c={c} /> },
+      { id: "p-card", bg: C.ink, duration: Infinity, render: (c) => <PCard s={s} p={person} c={c} /> },
     );
   }
   return out;

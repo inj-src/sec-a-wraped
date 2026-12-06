@@ -226,12 +226,11 @@ for mid in VITAL_MEDIA:
     o["after"] = sum(1 for x in chat if m[8] < x[8] <= m[8] + 15 * 60 * 1000)
     group["vital_media"].append(o)
 
-# Student of the Year wave (Gemini #29): 21 Jul 17:41-18:26. The copy-paste wave, then Maisum
-# turns up and finds out with the rest of us. Played as a chat stream; picked by message ID.
+# Student of the Year wave (Gemini #29): 21 Jul 17:41-18:02, the copy-paste wave, played as a chat
+# stream that stops just before Maisum turns up. His reply gets its own slide (wave_end).
 WAVE_STREAM = ["HraeHfhY", "HtzT-orz", "Hx81irQk", "HzLKODew", "Hz-Kr1Vv", "H1NMEjTo", "H315cCXJ",
-               "H5umuIqB", "IMkFzaCz", "IPRoMntE", "I5-4Jozp", "JAYyV8Ib", "JF4zztli", "JF5s2M33",
-               "JG4sIo-U", "JH9QVhgd", "JIRkWNWx", "JIgslH2Y", "JJOyWAme", "JJpZodjR", "JKBoQkLh",
-               "JLnvcLTn", "JMsGNnX8", "JcXSJH-w", "JdB8Xihi", "JgFMt3wM", "Jvy0N1MG", "KPqXFRfR"]
+               "H5umuIqB", "IMkFzaCz", "IPRoMntE", "I5-4Jozp"]
+WAVE_END = "JAYyV8Ib"
 
 
 # routine saga: the department kept changing the class routine and Aabir redrew it every time.
@@ -270,6 +269,7 @@ for t in WAVE_STREAM:
     o.pop("reply", None)
     wave.append(o)
 group["wave"] = wave
+group["wave_end"] = msg(by_suffix(WAVE_END))
 
 # larp hall of fame: the admin kept four of the earlier cards (Arafat's iftar date, his Eid salami,
 # Siam's "khatay likha ache", NEON's royal plea) and asked for more like them: people posing, flexing
