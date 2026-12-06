@@ -393,6 +393,7 @@ img, video { display: block; max-width: 100%; }
 @media (prefers-reduced-motion: reduce) { .sin { animation: none; } }
 .avatar.gicon { width: 128px; height: 128px; object-fit: cover; padding: 0; }
 .fitname { overflow-wrap: normal; word-break: keep-all; hyphens: none; }
+.fitname > .fitin { display: block; }
 
 /* intro slide, after the group logo */
 .slide { isolation: isolate; }
