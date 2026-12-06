@@ -186,13 +186,12 @@ function Fit({ w, h, children, max = 1 }: { w: number; h: number; children: Reac
 export function CardStudio({ p, compact, extra }: { p: Person; compact?: boolean; extra?: ReactNode }) {
   const [style, setStyle] = useState(0);
   const [theme, setTheme] = useState(0);
-  const [fmtIdx, setFmt] = useState(0);
   const [busy, setBusy] = useState<"" | "share" | "save">("");
   const [msg, setMsg] = useState("");
   const ref = useRef<HTMLDivElement>(null);
-  const format = FORMATS[fmtIdx];
+  const format = FORMATS[0]; // Story only: the square size was removed at the admin's request
   const st = STYLES[style];
-  const fileName = `sec-a-wrapped-${p.roll}-${st.id}-${format.id}.png`;
+  const fileName = `sec-a-wrapped-${p.roll}-${st.id}.png`;
   const [canShare, setCanShare] = useState(false);
   useEffect(() => {
     try {
@@ -235,11 +234,6 @@ export function CardStudio({ p, compact, extra }: { p: Person; compact?: boolean
         <div className="seg" role="tablist" aria-label="Card style">
           {STYLES.map((s, i) => (
             <button key={s.id} role="tab" aria-selected={i === style} className={i === style ? "on" : ""} onClick={() => { setStyle(i); setTheme(0); }}>{s.label}</button>
-          ))}
-        </div>
-        <div className="seg" role="tablist" aria-label="Card size">
-          {FORMATS.map((f, i) => (
-            <button key={f.id} role="tab" aria-selected={i === fmtIdx} className={i === fmtIdx ? "on" : ""} onClick={() => setFmt(i)}>{f.label}</button>
           ))}
         </div>
       </div>
