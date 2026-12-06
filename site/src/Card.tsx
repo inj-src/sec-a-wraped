@@ -3,10 +3,11 @@ import type { Person } from "./data";
 import { MONTHS_LONG, fmt, hourLabel } from "./data";
 import { Arrow, FitText } from "./ui";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { Mousewheel, Virtual } from "swiper/modules";
+import { EffectCreative, Mousewheel, Virtual } from "swiper/modules";
 import type { Swiper as SwiperT } from "swiper";
 import "swiper/css";
 import "swiper/css/virtual";
+import "swiper/css/effect-creative";
 
 /* Share card studio. Like git-wrapped's share sheet: several card styles, a colour theme per style,
    and two export sizes. Cards are laid out at 360 px wide and exported at 3x (1080 px). */
@@ -92,8 +93,6 @@ export const STYLES: Style[] = [
       { name: "Lime", bg: LIME, fg: INK, accent: LIME, tiles: [PINK, COBALT] },
       { name: "Hot pink", bg: PINK, fg: INK, accent: PINK, tiles: [LIME, COBALT] },
       { name: "Cobalt", bg: COBALT, fg: PAPER, accent: LIME, tiles: [LIME, PINK] },
-      { name: "Tangerine", bg: TANG, fg: INK, accent: TANG, tiles: [LILAC, INK] },
-      { name: "Lilac", bg: LILAC, fg: INK, accent: LILAC, tiles: [TANG, LIME] },
     ],
   },
   {
@@ -129,9 +128,10 @@ function Fit({ w, h, children, max = 1 }: { w: number; h: number; children: Reac
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
+    // Layout size, not getBoundingClientRect: that includes transforms, and a card measured while
+    // shrunk in the carousel's "next" position would keep the small size once it is on top.
     const ro = new ResizeObserver(() => {
-      const r = el.getBoundingClientRect();
-      setS(Math.max(0.2, Math.min(max, r.width / w, r.height / h)));
+      setS(Math.max(0.2, Math.min(max, el.clientWidth / w, el.clientHeight / h)));
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -220,8 +220,11 @@ export function CardStudio({ p, compact, extra, people }: {
     <div className={`studio${compact ? " compact" : ""}`} data-no-nav>
       {carousel ? (
         <div className="cstrip" ref={strip}>
-          <Swiper modules={[Virtual, Mousewheel]} direction="vertical" virtual={{ addSlidesBefore: 1, addSlidesAfter: 1 }} initialSlide={HOME}
-            mousewheel={{ forceToAxis: true, thresholdDelta: 12 }} spaceBetween={18} grabCursor
+          {/* The next two cards peek out below, smaller, so there is clearly more to swipe; the one
+              swiped away flies off the top with a tilt. */}
+          <Swiper modules={[Virtual, Mousewheel, EffectCreative]} direction="vertical" virtual={{ addSlidesBefore: 1, addSlidesAfter: 3 }} initialSlide={HOME}
+            mousewheel={{ forceToAxis: true, thresholdDelta: 12 }} grabCursor effect="creative"
+            creativeEffect={{ limitProgress: 2, prev: { translate: [0, "-120%", 0], rotate: [0, 0, -9], scale: 0.92 }, next: { translate: [0, "7%", 0], scale: 0.94 } }}
             onSlideChange={(sw: SwiperT) => setPos(sw.activeIndex)} className="cswiper">
             {Array.from({ length: SPAN }, (_, i) => (
               <SwiperSlide key={i} virtualIndex={i}>
@@ -241,13 +244,13 @@ export function CardStudio({ p, compact, extra, people }: {
             <button key={s.id} role="tab" aria-selected={i === style} className={i === style ? "on" : ""} onClick={() => { setStyle(i); setTheme(0); }}>{s.label}</button>
           ))}
         </div>
-      </div>
-      <div className="swatches" role="radiogroup" aria-label="Card colours">
-        {st.themes.map((t, i) => (
-          <button key={t.name} role="radio" aria-checked={i === theme} aria-label={t.name} title={t.name} className={i === theme ? "on" : ""}
-            onClick={() => setTheme(i)} style={{ background: `linear-gradient(135deg, ${t.bg} 50%, ${t.tiles[0] ?? t.accent} 50%)` }} />
-        ))}
-        <span className="label tname">{st.themes[theme].name}</span>
+        <div className="swatches" role="radiogroup" aria-label="Card colours">
+          {st.themes.map((t, i) => (
+            <button key={t.name} role="radio" aria-checked={i === theme} aria-label={t.name} title={t.name} className={i === theme ? "on" : ""}
+              onClick={() => setTheme(i)} style={{ background: `linear-gradient(135deg, ${t.bg} 50%, ${t.tiles[0] ?? t.accent} 50%)` }} />
+          ))}
+          {!compact && <span className="label tname">{st.themes[theme].name}</span>}
+        </div>
       </div>
       <div className="acts">
         {canShare && <button className="btn lime" onClick={share} disabled={!!busy}>{busy === "share" ? "Preparing…" : "Share card"}</button>}

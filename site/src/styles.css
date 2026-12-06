@@ -254,13 +254,14 @@ img, video { display: block; max-width: 100%; }
 .studio .fit { display: grid; place-items: center; min-height: 0; min-width: 0; }
 .studio.compact .fit { flex: 1; }
 .studio .cstrip { flex: 1; min-height: 0; position: relative; touch-action: none; }
-.studio .cswiper { position: absolute; inset: 0; }
+.studio .cswiper { position: absolute; inset: 0 0 44px; overflow: visible; }
 .studio .cswiper .swiper-slide { display: grid; }
 .studio .cswiper .fit { height: 100%; }
 .studio .chint { text-align: center; opacity: .6; margin-top: -2px; }
 .studio:not(.compact) .fit { height: 640px; }
 .studio .ctl { display: flex; gap: 6px; justify-content: space-between; flex-wrap: wrap; }
-.studio.compact .ctl { flex-wrap: nowrap; }
+.studio.compact .ctl { flex-wrap: nowrap; align-items: center; }
+.studio.compact .swatches { gap: 7px; }
 .seg { display: inline-flex; border: 1.5px solid currentColor; border-radius: 999px; padding: 3px; gap: 2px; }
 .seg button { border: 0; background: transparent; border-radius: 999px; padding: 6px 9px; font-family: var(--mono); font-weight: 700; font-size: 10.5px; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.75; min-height: 30px; }
 .seg button.on { opacity: 1; background: var(--lime); color: var(--ink); }
