@@ -193,7 +193,7 @@ export function Bubble({ m, clamp, showMedia = true, hideWho, masked, time = tru
         <div className="mcol">
           {m.reply ? (
             <>
-              <div className="mhead"><ReplyIcon />{hideWho ? "Replied to" : `${who} replied to`} {m.reply.who}</div>
+              <div className="mhead rhead"><ReplyIcon />{hideWho ? "Replied to" : `${who} replied to`} {m.reply.who}</div>
               <div className="mquote"><span className="mquote-in">{m.reply.text}</span></div>
             </>
           ) : !hideWho && <div className="mhead">{who}</div>}
