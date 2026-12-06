@@ -440,9 +440,10 @@ img, video { display: block; max-width: 100%; }
 .larpswiper .swiper-slide { border-radius: 18px; }
 /* the deal: each card flies in from below, bottom of the pile first */
 .ldeal { height: 100%; }
-.ldeck:not(.dealt) .ldeal { animation: ldeal .62s cubic-bezier(.22,1,.36,1) both; }
-/* slid in from the lower left, the tilt straightening as it slows down onto the pile */
-@keyframes ldeal { from { translate: -45% 75vh; rotate: -14deg; } }
+.ldeck:not(.dealt) .ldeal { animation: ldeal .55s cubic-bezier(.22,1,.36,1) both; }
+/* slid in from just below the pile (inside the slide, so the frame never clips it), the tilt
+   straightening as it slows down; it is visible within the first few frames */
+@keyframes ldeal { 0% { translate: -18% 34%; rotate: -9deg; opacity: 0; } 18% { opacity: 1; } 100% { translate: 0 0; rotate: 0deg; opacity: 1; } }
 .lcard { position: relative; height: 100%; border-radius: 18px; padding: 40px 14px; display: flex; flex-direction: column; justify-content: center; gap: 12px; color: var(--ink);
   border: 2px solid var(--ink); box-shadow: 0 1px 0 var(--ink), 0 14px 28px -10px rgba(0,0,0,.35); user-select: none; -webkit-user-select: none; overflow: hidden; }
 .lcorner { position: absolute; top: 10px; left: 12px; display: flex; align-items: baseline; gap: 1px; line-height: 1; }
