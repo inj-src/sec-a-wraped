@@ -12,6 +12,7 @@ export type Ctx = {
   /** Take the next tap / → key for the slide itself; return true when it was used. */
   intercept: (fn: (() => boolean) | null) => void;
   setRoll: (roll: string) => void;
+  clearRoll: () => void;
   restart: () => void;
 };
 export type Slide = { id: string; bg: string; duration: number; render: (c: Ctx) => ReactNode };
@@ -616,7 +617,7 @@ function YourTurn({ c, s }: { c: Ctx; s: Site }) {
   );
 }
 
-function PIntro({ p }: { p: Person }) {
+function PIntro({ p, c }: { p: Person; c: Ctx }) {
   const on = useReveal(1200);
   return (
     <>
@@ -628,7 +629,10 @@ function PIntro({ p }: { p: Person }) {
         </R>
       </div>
       <div className="grow" />
-      <div className="label">Roll {p.roll}</div>
+      <div className="pfoot">
+        <div className="label">Roll {p.roll}</div>
+        <button className="pill label notme" onClick={c.clearRoll}>Not {p.name.split(" ")[0]}? Change roll</button>
+      </div>
       <Tile color={C.pink} style={{ right: -24, bottom: -20, width: 140, height: 170 }} drift />
     </>
   );
@@ -726,7 +730,7 @@ export function buildSlides(s: Site, person: Person | null): Slide[] {
     out.push({ id: "your-turn", bg: C.lime, duration: Infinity, render: (c) => <YourTurn c={c} s={s} /> });
   } else {
     out.push(
-      { id: "p-intro", bg: C.lime, duration: 6000, render: () => <PIntro p={person} /> },
+      { id: "p-intro", bg: C.lime, duration: 6000, render: (c) => <PIntro p={person} c={c} /> },
       { id: "p-archetype", bg: C.pink, duration: 9000, render: () => <PArchetype p={person} /> },
       { id: "p-people", bg: C.green, duration: 10000, render: () => <PPeople p={person} /> },
       { id: "p-card", bg: C.ink, duration: Infinity, render: (c) => <PCard p={person} c={c} /> },

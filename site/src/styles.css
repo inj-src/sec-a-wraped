@@ -481,3 +481,7 @@ img, video { display: block; max-width: 100%; }
 .fadein { opacity: 0; transition: opacity .35s var(--ease); background: rgba(0,0,0,.06); }
 .fadein.ld { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .fadein { opacity: 1; transition: none; } }
+
+/* personal intro: "Not me" sits above the drifting tile */
+.pfoot { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.notme { cursor: pointer; background: var(--ink); color: var(--lime); border-color: var(--ink); }

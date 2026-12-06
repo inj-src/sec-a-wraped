@@ -58,6 +58,14 @@ export function Story({ site, initialRoll }: { site: Site; initialRoll: string |
       setSlideHold(false);
       elapsed.current = 0;
     },
+    // "Not me": forget the roll. The roll-entry slide sits where the personal intro was, so the
+    // viewer lands straight back on it.
+    clearRoll: () => {
+      setRollState(null);
+      history.replaceState(null, "", "#/story");
+      setSlideHold(false);
+      elapsed.current = 0;
+    },
     restart: () => { setPrev(null); setIdx(0); elapsed.current = 0; setGen((g) => g + 1); },
   }), [next]);
 
