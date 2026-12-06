@@ -306,7 +306,10 @@ stream.append(o)
 hero = [msg(by_suffix(x)) for x in ("gbL_Q-Zavi", "gRpcJy68em")]
 for o in hero:
     o.pop("reply", None)
-group["routine"] = {"versions": ROUTINE_VERSIONS, "changes": len(ROUTINE_VERSIONS) - 1,
+# The headline count is the admin's (21). The versions above are only the ones Aabir posted from
+# 21 Jun, which is fewer, so the slide no longer prints "N versions since <date>".
+ROUTINE_CHANGES = 21
+group["routine"] = {"versions": ROUTINE_VERSIONS, "changes": ROUTINE_CHANGES,
                     "hero": "2303004", "hero_msgs": hero, "stream": stream}
 wave = []
 for t in WAVE_STREAM:

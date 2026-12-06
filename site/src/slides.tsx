@@ -276,7 +276,7 @@ function RoutineCount({ s }: { s: Site }) {
         <R i={1} className="display" style={{ fontSize: "13cqw", marginTop: 14 }}>Routine changed</R>
         <R i={2} className="display" style={{ fontSize: "40cqw", color: C.lime, lineHeight: 0.84 }}><CountUp to={r.changes} start={on} ms={1400} /></R>
         <R i={3} className="display" style={{ fontSize: "13cqw" }}>times.</R>
-        <R i={4} className="body h2" style={{ marginTop: 12 }}>{r.versions.length} versions since {shortDate(r.versions[0])}. Some lasted a week.</R>
+        <R i={4} className="body h2" style={{ marginTop: 12 }}>Some lasted a week.</R>
       </div>
       <div className="grow" />
       {/* the routine graveyard: every old version gets a tombstone with how long it lived */}
