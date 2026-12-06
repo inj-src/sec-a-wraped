@@ -9,11 +9,12 @@ const fgFor = (hex: string) => {
   return l < 140 ? "#F6F4EE" : "#0B0B0B";
 };
 
-export function Story({ site, initialRoll }: { site: Site; initialRoll: string | null }) {
+export function Story({ site, initialRoll, initialSlide }: { site: Site; initialRoll: string | null; initialSlide: string | null }) {
   const [roll, setRollState] = useState<string | null>(initialRoll && site.people[initialRoll] ? initialRoll : null);
   const person = roll ? site.people[roll] : null;
   const slides = useMemo(() => buildSlides(site, person), [site, person]);
-  const [idx, setIdx] = useState(0);
+  // Reopen the slide named in the URL (a reload or a shared link), else start at the top.
+  const [idx, setIdx] = useState(() => Math.max(0, slides.findIndex((x) => x.id === initialSlide)));
   const [prev, setPrev] = useState<number | null>(null);
   const [userPaused, setUserPaused] = useState(false);
   const [slideHold, setSlideHold] = useState(false);
@@ -54,7 +55,6 @@ export function Story({ site, initialRoll }: { site: Site; initialRoll: string |
     intercept: (fn: (() => boolean) | null) => { intercept.current = fn; },
     setRoll: (r: string) => {
       setRollState(r);
-      history.replaceState(null, "", `#/story/${r}`);
       setSlideHold(false);
       elapsed.current = 0;
     },
@@ -62,7 +62,6 @@ export function Story({ site, initialRoll }: { site: Site; initialRoll: string |
     // viewer lands straight back on it.
     clearRoll: () => {
       setRollState(null);
-      history.replaceState(null, "", "#/story");
       setSlideHold(false);
       elapsed.current = 0;
     },
@@ -70,6 +69,13 @@ export function Story({ site, initialRoll }: { site: Site; initialRoll: string |
   }), [next]);
 
   const slide = slides[idx];
+
+  // Keep the URL on the current slide. replaceState, so Back leaves the story instead of
+  // stepping through every slide, and no hashchange fires to remount the player.
+  useEffect(() => {
+    const id = slides[idx]?.id;
+    if (id) history.replaceState(null, "", `#/story${roll ? `/${roll}` : ""}/${id}`);
+  }, [idx, roll, slides]);
   const paused = userPaused || slideHold || pressHold || hidden;
 
   // progress loop

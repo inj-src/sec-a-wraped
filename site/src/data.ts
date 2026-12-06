@@ -61,6 +61,7 @@ export type Site = {
     top_media: Msg[];
     vital_media: (Msg & { replies: number; after: number })[];
     wave: Msg[];
+    wave_end: Msg;
     larp: Msg[];
     routine: { versions: string[]; changes: number; hero: string; hero_msgs: Msg[]; stream: Msg[] };
     quiz: { quote: Msg; options: { pid: string; name: string }[]; answer: string }[];

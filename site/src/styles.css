@@ -253,9 +253,15 @@ img, video { display: block; max-width: 100%; }
 .studio.compact { flex: 1; margin-top: -18px; gap: 10px; }
 .studio .fit { display: grid; place-items: center; min-height: 0; min-width: 0; }
 .studio.compact .fit { flex: 1; }
+.studio .cstrip { flex: 1; min-height: 0; position: relative; touch-action: none; }
+.studio .cswiper { position: absolute; inset: 0 0 44px; overflow: visible; }
+.studio .cswiper .swiper-slide { display: grid; }
+.studio .cswiper .fit { height: 100%; }
+.studio .chint { text-align: center; opacity: .6; margin-top: -2px; }
 .studio:not(.compact) .fit { height: 640px; }
 .studio .ctl { display: flex; gap: 6px; justify-content: space-between; flex-wrap: wrap; }
-.studio.compact .ctl { flex-wrap: nowrap; }
+.studio.compact .ctl { flex-wrap: nowrap; align-items: center; }
+.studio.compact .swatches { gap: 7px; }
 .seg { display: inline-flex; border: 1.5px solid currentColor; border-radius: 999px; padding: 3px; gap: 2px; }
 .seg button { border: 0; background: transparent; border-radius: 999px; padding: 6px 9px; font-family: var(--mono); font-weight: 700; font-size: 10.5px; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.75; min-height: 30px; }
 .seg button.on { opacity: 1; background: var(--lime); color: var(--ink); }
@@ -303,27 +309,6 @@ img, video { display: block; max-width: 100%; }
 .cv.bento .duo b { font-size: 24px; }
 .cv.bento.square .tl b { font-size: 26px; }
 .cv.bento.square .emo b { font-size: 34px; }
-.cv.headline .mast { border-top: 3px solid currentColor; border-bottom: 1px solid currentColor; padding: 8px 0 6px; text-align: center; }
-.cv.headline .mast .display { font-size: 27px; white-space: nowrap; letter-spacing: -0.04em; line-height: 1; }
-.cv.headline .mast .row { margin-top: 6px; font-size: 9.5px; }
-.cv.headline .kick { margin-top: 22px; font-size: 11px; }
-.cv.headline .nm { margin-top: 8px; }
-.cv.headline .deck { margin-top: 14px; font-family: var(--display); font-weight: 700; font-stretch: 105%; font-size: 19px; line-height: 1.15; letter-spacing: -0.02em; }
-.cv.headline .pq { margin-top: 18px; border-left: 4px solid; padding-left: 12px; font-size: 14px; font-weight: 600; line-height: 1.4; opacity: 0.9; }
-.cv.headline .cols { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 2px solid currentColor; }
-.cv.headline .cols > div { padding: 10px 0 0; display: flex; flex-direction: column; gap: 4px; }
-.cv.headline .cols > div + div { border-left: 1px solid currentColor; padding-left: 10px; }
-.cv.headline .cols b { font-family: var(--display); font-weight: 900; font-stretch: 125%; font-size: 28px; letter-spacing: -0.05em; line-height: 1; }
-.cv.headline .cols span { font-family: var(--mono); font-weight: 700; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.75; }
-.cv.headline .inside { margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; border-top: 1px solid currentColor; padding-top: 10px; }
-.cv.headline .inside .ih { grid-column: span 2; font-size: 9.5px; opacity: 0.7; }
-.cv.headline .inside > div:not(.ih) { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.cv.headline .inside .label { font-size: 9.5px; opacity: 0.7; }
-.cv.headline .inside b { font-family: var(--display); font-weight: 800; font-stretch: 110%; font-size: 21px; letter-spacing: -0.03em; line-height: 1.05; overflow-wrap: anywhere; }
-.cv.headline .foot { margin-top: 14px; font-size: 9.5px; opacity: 0.7; }
-.cv.headline.square { padding: 20px 24px; }
-.cv.headline.square .kick { margin-top: 12px; }
-.cv.headline.square .deck { font-size: 16px; margin-top: 10px; }
 
 /* ---------- landing ---------- */
 .navcta { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); text-decoration: none; border: 1.5px solid var(--ink); border-radius: 999px; padding: 6px 12px; }
@@ -436,30 +421,39 @@ img, video { display: block; max-width: 100%; }
 .msg.compact .mb.only-media { padding: 0; }
 /* teaser → reveal crossfade */
 .swap { display: grid; }
-.swap > span { grid-area: 1 / 1; transition: opacity .5s var(--ease), translate .5s var(--ease), filter .5s var(--ease); }
-.swap .sb { opacity: 0; translate: 0 12px; }
-.swap.on .sa { opacity: 0; translate: 0 -12px; filter: blur(4px); }
-.swap.on .sb { opacity: 1; translate: 0 0; transition-delay: .22s; }
-@media (prefers-reduced-motion: reduce) { .swap > span { transition: none; } }
+.swap > span { grid-area: 1 / 1; }
+/* each word sits in a mask; the padding leaves room for descenders and Bengali marks */
+.swap .sw { display: inline-block; overflow: hidden; vertical-align: top; padding: .12em 0 .16em; margin: -.12em 0 -.16em; }
+.swap .sw > span { display: inline-block; }
+.swap .sw.blk, .swap .sw.blk > span { display: block; }
+.swap .sa .sw > span { transition: translate .38s cubic-bezier(.55,0,.75,.3), opacity .3s; transition-delay: calc(var(--i) * 22ms); }
+.swap.on .sa .sw > span { translate: 0 -115%; opacity: 0; }
+.swap .sb .sw > span { translate: 0 115%; transition: translate .7s var(--ease); }
+.swap.on .sb .sw > span { translate: 0 0; transition-delay: calc(.2s + var(--i) * 38ms); }
+.swap:not(.on) .sb { pointer-events: none; }
+.swap.on .sa { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .swap .sw > span { transition: none !important; } .swap.on .sa { visibility: hidden; } .swap:not(.on) .sb { visibility: hidden; } }
 
 /* larp card stack */
-.ldeck { flex: 1 1 auto; min-height: 0; max-height: 470px; margin: 18px 0 20px; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; touch-action: none; position: relative; }
-.lslot { grid-area: 1 / 1; height: 100%; max-width: 100%; aspect-ratio: 5 / 7; transition: rotate .5s var(--ease); }
-/* Only while dealing: a card moved under the pile later is re-inserted in the DOM, which would restart it. */
-.ldeck:not(.dealt) .lslot { animation: ldeal .7s cubic-bezier(.2,.9,.25,1.05) both; }
-@keyframes ldeal { from { translate: 30% 115vh; rotate: -28deg; } }
-.lgrab { height: 100%; will-change: transform; }
-.ldeck.dealt .lslot.top .lgrab { cursor: grab; }
-.ldeck.dealt .lslot.top .lgrab:active { cursor: grabbing; }
+.ldeck { flex: 1 1 auto; min-height: 0; max-height: 420px; margin: auto 0 22px; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; touch-action: none; }
+/* the cards effect fans the pile out below the top card; leave room for it above the hint */
+.larpswiper { height: calc(100% - 44px); align-self: start; max-width: 100%; aspect-ratio: 5 / 7; overflow: visible; }
+.larpswiper .swiper-slide { border-radius: 18px; }
+/* the deal: each card flies in from below, bottom of the pile first */
+.ldeal { height: 100%; }
+.ldeck:not(.dealt) .ldeal { animation: ldeal .55s cubic-bezier(.22,1,.36,1) both; }
+/* slid in from just below the pile (inside the slide, so the frame never clips it), the tilt
+   straightening as it slows down; it is visible within the first few frames */
+@keyframes ldeal { 0% { translate: -18% 34%; rotate: -9deg; opacity: 0; } 18% { opacity: 1; } 100% { translate: 0 0; rotate: 0deg; opacity: 1; } }
 .lcard { position: relative; height: 100%; border-radius: 18px; padding: 40px 14px; display: flex; flex-direction: column; justify-content: center; gap: 12px; color: var(--ink);
   border: 2px solid var(--ink); box-shadow: 0 1px 0 var(--ink), 0 14px 28px -10px rgba(0,0,0,.35); user-select: none; -webkit-user-select: none; overflow: hidden; }
 .lcorner { position: absolute; top: 10px; left: 12px; display: flex; align-items: baseline; gap: 1px; line-height: 1; }
 .lcorner b { font-size: 22px; letter-spacing: -.02em; }
 .lcorner span { opacity: .55; font-size: 11px; }
 .lcorner.flip { top: auto; left: auto; bottom: 10px; right: 12px; rotate: 180deg; }
-.larphint { opacity: 0; transition: opacity .4s; text-align: center; }
+.larphint { opacity: 0; transition: opacity .4s; text-align: center; margin-bottom: auto; }
 .larphint.on { opacity: .7; }
-@media (prefers-reduced-motion: reduce) { .lslot { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ldeal { animation: none; } }
 
 
 /* intro: the artwork's spheres and grain (scripts/make_intro_bg.py), drifting very slowly */
@@ -484,4 +478,5 @@ img, video { display: block; max-width: 100%; }
 
 /* personal intro: "Not me" sits above the drifting tile */
 .pfoot { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
-.notme { cursor: pointer; background: var(--ink); color: var(--lime); border-color: var(--ink); }
+.notme, .notme:hover { cursor: pointer; background: var(--ink); color: var(--lime); border-color: var(--ink); }
+.notme:hover { background: color-mix(in srgb, var(--ink) 82%, var(--lime)); }

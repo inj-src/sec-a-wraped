@@ -60,11 +60,23 @@ export function FitText({ children, size, lines = 2, min = 10, className = "", s
  * Teaser line → reveal line. Both share one grid cell, so the box is as tall as the longer one
  * and nothing below jumps. The teaser drifts up and fades; the reveal fades in just after.
  */
+/** Splits a string into words, each in its own clipping mask, so lines can roll word by word. */
+function maskWords(x: ReactNode) {
+  // Rich content (line breaks, highlights) rolls as one block instead of word by word.
+  if (typeof x !== "string") return <span className="sw blk"><span style={{ "--i": 0 } as CSSProperties}>{x}</span></span>;
+  let k = 0;
+  return x.split(/(\s+)/).map((w, i) => (/^\s*$/.test(w) ? w : <span className="sw" key={i}><span style={{ "--i": k++ } as CSSProperties}>{w}</span></span>));
+}
+
+/**
+ * Teaser → reveal in one spot: the teaser's words roll up out of their masks, then the reveal's
+ * words rise into place one after another.
+ */
 export function Swap({ on, a, b, className = "", style }: { on: boolean; a: ReactNode; b: ReactNode; className?: string; style?: CSSProperties }) {
   return (
     <div className={`swap${on ? " on" : ""} ${className}`} style={style}>
-      <span className="sa" aria-hidden={on}>{a}</span>
-      <span className="sb" aria-hidden={!on}>{b}</span>
+      <span className="sa" aria-hidden={on}>{maskWords(a)}</span>
+      <span className="sb" aria-hidden={!on}>{maskWords(b)}</span>
     </div>
   );
 }
