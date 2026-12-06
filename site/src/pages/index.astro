@@ -42,6 +42,9 @@ const desc = "RUET CSE 23, Section A: a year of the group chat, told as a story.
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={desc} />
     <meta name="twitter:image" content={`${origin}og.png`} />
+    <!-- Visit counter (GoatCounter: no cookies). It counts one visit per person per session and skips
+         localhost, so the dev server never counts. The home page footer shows the total. -->
+    <script is:inline data-goatcounter="https://secawrapped.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   </head>
   <body>
     <div id="root"><App client:only="react" /></div>
