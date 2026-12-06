@@ -1,17 +1,19 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+<a href="https://inj-src.github.io/sec-a-wraped/"><img src="site/public/og.png" alt="SEC A Wrapped 2026"></a>
 
-# sec-a-wraped
+# SEC A Wrapped 2026
 
-Created in [T3 Code](https://t3.codes).
+A year of the RUET CSE 23, Section A group chat, told as a story.
 
-## Pipeline
+### ▶ [Open SEC A Wrapped](https://inj-src.github.io/sec-a-wraped/)
 
-Private chat data lives in `data/` (gitignored). See `data/README.md` for the data guide.
+## What's inside
 
-1. **Extract**: open the group in Chrome (browse MCP), then run `extractor/driver.js` batches in that tab until `done:true`. The driver resumes from `progress.json`. `extractor/inject.js` hooks Messenger's LightSpeed websocket and calls the app's own fetch-messages task (label 228).
-2. **Decode**: `uv run extractor/decode.py data/raw` loads Postgres (`podman start secawrapped-pg`, port 5544) and writes `data/export/`.
-3. **Photos**: `uv run extractor/download_media.py .`
-4. **Analysis inputs**: `uv run analysis/prep.py` builds `timeline.jsonl` and the 8 labelling chunks.
-5. **Labels**: Claude Haiku labels each chunk into `data/analysis/labels/` and runs a focused larp pass into `data/analysis/focus/`. Validate with `analysis/check_labels.py NN` and `analysis/check_focus.py NN`.
-6. **Boards**: `uv run analysis/stats.py && python3 analysis/label_boards.py`
-7. **Review page**: `python3 analysis/build_review.py`, then open `data/review/index.html`.
+- **The story.** Tap through the year: how much we talked, the day the chat exploded, who owns which emoji, the most-reacted photos, the routine saga, the boldest messages, a "Who said this?" quiz, and awards decided by the data, not by votes.
+- **Your card.** Enter your roll and get a card with your messages, active days, reactions, awards and tagline. Save it as an image and post it anywhere. Scroll up or down to see everyone else's.
+- **See more.** Your own page with the full picture: your year in numbers, your busiest months, your people, what you unsent, and your most-reacted messages.
+
+## How to use it
+
+Open the link on your phone, tap **Play**, and enter your roll number. The full roll (2303043) and just the last digits (43) both work.
+
+Covers 1 January to 5 December 2026.
