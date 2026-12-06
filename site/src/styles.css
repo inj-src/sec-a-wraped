@@ -253,6 +253,7 @@ img, video { display: block; max-width: 100%; }
 .studio .cswiper .swiper-slide { display: grid; }
 .studio .cscale { display: grid; min-height: 0; transition: transform .3s cubic-bezier(.2,.8,.2,1); will-change: transform; }
 .studio .cswiper .fit { height: 100%; }
+.studio .cswiper .swiper-slide-active .cv-root { cursor: zoom-in; }
 .studio.compact .smsg { position: absolute; left: 0; right: 0; bottom: 8%; text-align: center; pointer-events: none; }
 .studio.compact .smsg:not(:empty) { margin: 0 auto; width: fit-content; padding: 8px 12px; border-radius: 999px; background: var(--ink); color: var(--paper); }
 /* side rail: round buttons with a small label under each, stacked at the bottom right */

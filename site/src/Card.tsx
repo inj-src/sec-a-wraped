@@ -1,7 +1,9 @@
 import { forwardRef, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Person } from "./data";
 import { MONTHS_LONG, fmt, hourLabel } from "./data";
-import { Arrow, FitText } from "./ui";
+import { Arrow, CloseIcon, FitText, GROW } from "./ui";
+import { AnimatePresence, motion } from "motion/react";
+import { createPortal } from "react-dom";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Mousewheel, Virtual } from "swiper/modules";
 import type { Swiper as SwiperT } from "swiper";
@@ -129,7 +131,7 @@ async function renderPng(el: HTMLElement) {
 }
 
 /** Scales a fixed-size card to fit its box (transform, so the export is not affected). */
-function Fit({ w, h, children, max = 1 }: { w: number; h: number; children: ReactNode; max?: number }) {
+function Fit({ w, h, children, max = 1, layoutId, hidden }: { w: number; h: number; children: ReactNode; max?: number; layoutId?: string; hidden?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [s, setS] = useState(0.5);
   useLayoutEffect(() => {
@@ -145,10 +147,50 @@ function Fit({ w, h, children, max = 1 }: { w: number; h: number; children: Reac
   }, [w, h, max]);
   return (
     <div ref={box} className="fit">
-      <div style={{ width: w * s, height: h * s, position: "relative", borderRadius: 14 * s, overflow: "hidden", boxShadow: "0 0 0 1px rgba(255,255,255,.16), 0 18px 50px rgba(0,0,0,.35)" }}>
-        <div style={{ width: w, height: h, transform: `scale(${s})`, transformOrigin: "0 0", position: "absolute", left: 0, top: 0 }}>{children}</div>
-      </div>
+      <CardBox w={w} h={h} s={s} layoutId={layoutId} hidden={hidden}>{children}</CardBox>
     </div>
+  );
+}
+
+/** The card drawn at scale `s`. With a layoutId it is a shared element: the same id in the card
+ *  viewer makes Motion grow the card out of this box and shrink it back, like the gallery's photos.
+ *  The radius and shadow are inline so Motion keeps them true while it scales the box. */
+function CardBox({ w, h, s, layoutId, hidden, children }: { w: number; h: number; s: number; layoutId?: string; hidden?: boolean; children: ReactNode }) {
+  const style: CSSProperties = { width: w * s, height: h * s, position: "relative", borderRadius: 14 * s, overflow: "hidden", boxShadow: "0 0 0 1px rgba(255,255,255,.16), 0 18px 50px rgba(0,0,0,.35)" };
+  // While the viewer has it, a same-sized blank holds the card's place (as the gallery's spacer does).
+  if (hidden) return <div style={{ width: w * s, height: h * s }} />;
+  return (
+    <motion.div layoutId={layoutId} transition={GROW} style={style}>
+      <div style={{ width: w, height: h, transform: `scale(${s})`, transformOrigin: "0 0", position: "absolute", left: 0, top: 0 }}>{children}</div>
+    </motion.div>
+  );
+}
+
+/** Full-screen card viewer for the story's card slide, built like the gallery's lightbox. */
+function CardViewer({ id, w, h, onClose, children }: { id: string; w: number; h: number; onClose: () => void; children: ReactNode }) {
+  const close = useRef<HTMLButtonElement>(null);
+  // Sized from the window up front, so Motion measures the final box on the first frame.
+  const fit = () => Math.min((window.innerWidth - 32) / w, (window.innerHeight - 68 - 40) / h);
+  const [s, setS] = useState(fit);
+  useEffect(() => {
+    close.current?.focus({ preventScroll: true });
+    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const r = () => setS(fit());
+    window.addEventListener("keydown", k);
+    window.addEventListener("resize", r);
+    return () => { window.removeEventListener("keydown", k); window.removeEventListener("resize", r); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onClose]);
+  const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.22 } };
+  return createPortal(
+    <div className="lightbox cardview" data-no-nav role="dialog" aria-modal="true" aria-label="Card">
+      <motion.div className="lbbg" {...fade} onClick={onClose} />
+      <motion.button ref={close} className="lbclose" aria-label="Close" onClick={onClose} {...fade}><CloseIcon size={16} /></motion.button>
+      <div className="media" onClick={onClose}>
+        <CardBox w={w} h={h} s={s} layoutId={id}>{children}</CardBox>
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -224,6 +266,8 @@ export function CardStudio({ p, compact, extra, people }: {
   const carousel = !!compact && ring.length > 1;
   const at = (i: number) => ring[(((i - HOME) % ring.length) + ring.length) % ring.length];
   const [pos, setPos] = useState(HOME);
+  // The card open in the full-screen viewer (story feed only): its slot index, or null.
+  const [open, setOpen] = useState<number | null>(null);
   // Feed: size each slot to the card's height (the card is often limited by the strip's width), so
   // the neighbours above and below always peek in by the same amount.
   const [spv, setSpv] = useState(1.32);
@@ -309,13 +353,22 @@ export function CardStudio({ p, compact, extra, people }: {
             slidesPerView={spv} centeredSlides spaceBetween={8} watchSlidesProgress
             mousewheel={{ forceToAxis: true, thresholdDelta: 12 }} grabCursor
             onProgress={scaleByDistance} onSetTranslate={scaleByDistance} onSwiper={(x: SwiperT) => { sw.current = x; }} onAfterInit={scaleByDistance} onUpdate={scaleByDistance} onResize={scaleByDistance} onVirtualUpdate={scaleByDistance} onSetTransition={easeScale}
-            onSlideChange={(sw: SwiperT) => setPos(sw.activeIndex)} className="cswiper">
+            onSlideChange={(sw: SwiperT) => setPos(sw.activeIndex)} className="cswiper"
+            // Swiper only reports a click when the finger didn't drag, so a swipe never opens the viewer.
+            onClick={(x: SwiperT, e: PointerEvent | MouseEvent | TouchEvent) => { if ((e.target as Element)?.closest?.(".swiper-slide-active .cv-root")) setOpen(x.activeIndex); }}>
             {Array.from({ length: SPAN }, (_, i) => (
               <SwiperSlide key={i} virtualIndex={i}>
-                <div className="cscale"><Fit w={format.w} h={format.h}><ShareCard p={at(i)} style={style} theme={themeAt(i)} format={format} /></Fit></div>
+                <div className="cscale"><Fit w={format.w} h={format.h} layoutId={`card-${i}`} hidden={open === i}><ShareCard p={at(i)} style={style} theme={themeAt(i)} format={format} /></Fit></div>
               </SwiperSlide>
             ))}
           </Swiper>
+          <AnimatePresence>
+            {open !== null && (
+              <CardViewer key={open} id={`card-${open}`} w={format.w} h={format.h} onClose={() => setOpen(null)}>
+                <ShareCard p={at(open)} style={style} theme={themeAt(open)} format={format} />
+              </CardViewer>
+            )}
+          </AnimatePresence>
           <div className="smsg" role="status">{msg}</div>
         </div>
         {/* Side rail, like a short-video app: straddles the middle card's right edge, lower half;
