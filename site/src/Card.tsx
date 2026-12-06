@@ -352,7 +352,7 @@ export function CardStudio({ p, compact, extra, people }: {
     const themeAt = (i: number) => (((theme + i - HOME) % n) + n) % n;
     const th = st.themes[themeAt(pos)];
     return (
-      <div className="studio compact" data-no-nav style={{ "--cw": `${cardBox.w}px`, "--ch": `${cardBox.h}px` } as CSSProperties}>
+      <div className="studio compact" data-no-nav data-swipe-x style={{ "--cw": `${cardBox.w}px`, "--ch": `${cardBox.h}px` } as CSSProperties}>
         <div className="cstrip" ref={strip}>
           {/* A vertical feed: the card in the middle full size, the ones above and below peeking in
               smaller. A card grows to full size as it reaches the middle. */}

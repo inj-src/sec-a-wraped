@@ -257,7 +257,7 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
               <Arrow dir="left" size={14} /><span>{nav.moved ? "Back" : "Home"}</span>
             </a>
             <span className="label me-title">SEC A Wrapped · #{p.roll.slice(-2)}</span>
-            <a href={`#/story/${roll}`} className="label me-link"><span>Replay story</span><Arrow size={14} /></a>
+            <a href={`#/story/${roll}`} className="label me-link"><span>Replay story</span><Arrow dir="up" size={14} /></a>
           </div>
           <nav className="me-dashes" aria-label="Chapters">
             {chapters.map((c, i) => (
