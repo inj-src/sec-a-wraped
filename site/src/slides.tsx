@@ -1,13 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Award, Msg, Person, Site } from "./data";
 import { MONTHS, MONTHS_LONG, fmt, monthSeries, parseRoll } from "./data";
 import { Arrow, Avatar, Bubble, FitText, Swap, CountUp, Lightbox, MediaView, R, SharedMedia, SysLine, Tile, useReveal } from "./ui";
 import { AnimatePresence, motion } from "motion/react";
-import { Swiper, SwiperSlide } from "swiper/react";
 import * as Tooltip from "@radix-ui/react-tooltip";
-import { EffectCards, Mousewheel } from "swiper/modules";
-import "swiper/css";
-import "swiper/css/effect-cards";
 import { CardStudio } from "./Card";
 
 export type Ctx = {
@@ -442,7 +438,7 @@ const DEAL_GAP = 150;
 const DEAL_DEPTH = 4;
 const dealDelay = (i: number) => Math.max(0, DEAL_DEPTH - 1 - i) * DEAL_GAP;
 
-function LarpCard({ m, n, total, color }: { m: Msg; n: number; total: number; color: string }) {
+const LarpCard = memo(function LarpCard({ m, n, total, color }: { m: Msg; n: number; total: number; color: string }) {
   const corner = <><b className="display">{n}</b><span>/{total}</span></>;
   return (
     <div className="lcard" style={{ background: color }}>
@@ -451,37 +447,218 @@ function LarpCard({ m, n, total, color }: { m: Msg; n: number; total: number; co
       <div className="lcorner label flip">{corner}</div>
     </div>
   );
-}
+});
 
 function Larp({ s, c }: { s: Site; c: Ctx }) {
   const all = s.group.larp;
-  const [reading, setReading] = useState(false);
-  // The deal runs once. Loop mode moves slides around the DOM, and a moved node would replay it.
-  const [dealt, setDealt] = useState(false);
-  useEffect(() => c.hold(reading), [reading, c]);
+  const n = all.length;
+  const deckRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const held = useRef(false);
+  const cRef = useRef(c);
+  cRef.current = c;
+
+  const holdOnce = () => {
+    if (!held.current) {
+      held.current = true;
+      cRef.current.hold(true);
+    }
+  };
+
+  useEffect(() => () => cRef.current.hold(false), []);
+
   useEffect(() => {
-    const t = setTimeout(() => setDealt(true), DEAL_DEPTH * DEAL_GAP + 800);
-    return () => clearTimeout(t);
-  }, [all.length]);
+    const t = window.setTimeout(() => deckRef.current?.classList.add("dealt"), DEAL_DEPTH * DEAL_GAP + 800);
+    return () => window.clearTimeout(t);
+  }, [n]);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || n === 0) return;
+
+    let pos = 0;
+    let dragging = false;
+    let pointerId = -1;
+    let startY = 0;
+    let startPos = 0;
+    let cardH = 360;
+    let lastY = 0;
+    let lastT = 0;
+    let vel = 0; // cards per ms
+    let rafId = 0;
+    let animId = 0;
+    let wheelCooldown = 0;
+
+    const prevHidden = new Array<boolean | null>(n).fill(null);
+    const prevZ = new Array<number>(n).fill(-999);
+
+    const apply = () => {
+      rafId = 0;
+      const inMotion = dragging || animId !== 0;
+      for (let i = 0; i < n; i++) {
+        const el = slideRefs.current[i];
+        if (!el) continue;
+        let raw = ((pos - i) % n + n) % n;
+        if (raw > 2) raw -= n;
+
+        const hidden = raw > 1.001 || raw < -4.5;
+        if (hidden !== prevHidden[i]) {
+          prevHidden[i] = hidden;
+          el.style.visibility = hidden ? "hidden" : "";
+        }
+        if (hidden) continue;
+
+        const progress = Math.min(Math.max(raw, -4), 4);
+        const absP = Math.abs(progress);
+        const tZ = -100 * absP;
+        let tX = 0;
+        let scale = 1;
+        let rotate = 0;
+        let tYAdd = 9 - absP * 0.75;
+
+        if (inMotion && raw > 0 && raw < 1) {
+          const sub = Math.sqrt(1 - Math.abs((absP - 0.5) / 0.5));
+          rotate = -28 * progress * sub;
+          scale = 1 - 0.5 * sub * absP;
+          tYAdd += 96 * sub;
+          tX = -25 * sub * absP;
+        }
+
+        const tY = progress < 0 ? tYAdd * absP : -tYAdd * absP;
+        const z = n - Math.abs(Math.round(raw));
+        if (z !== prevZ[i]) {
+          prevZ[i] = z;
+          el.style.zIndex = String(z);
+        }
+        el.style.transform = `translate3d(${tX}%,${tY}%,${tZ}px) rotateZ(${rotate}deg) scale(${scale})`;
+      }
+    };
+
+    const scheduleApply = () => {
+      if (!rafId) rafId = requestAnimationFrame(apply);
+    };
+
+    const stopAnim = () => {
+      if (animId) {
+        cancelAnimationFrame(animId);
+        animId = 0;
+      }
+    };
+
+    const animateTo = (target: number, duration = 280) => {
+      stopAnim();
+      const from = pos;
+      const delta = target - from;
+      if (Math.abs(delta) < 0.0005) {
+        pos = ((target % n) + n) % n;
+        apply();
+        return;
+      }
+      const t0 = performance.now();
+      const step = (now: number) => {
+        const u = Math.min(1, (now - t0) / duration);
+        const ease = 1 - (1 - u) ** 3;
+        pos = from + delta * ease;
+        if (u < 1) {
+          apply();
+          animId = requestAnimationFrame(step);
+        } else {
+          animId = 0;
+          pos = ((target % n) + n) % n;
+          apply();
+        }
+      };
+      animId = requestAnimationFrame(step);
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
+      holdOnce();
+      stopAnim();
+      dragging = true;
+      pointerId = e.pointerId;
+      startY = e.clientY;
+      startPos = pos;
+      cardH = stage.clientHeight || 360;
+      lastY = e.clientY;
+      lastT = performance.now();
+      vel = 0;
+      stage.classList.add("grabbing");
+      try { stage.setPointerCapture(pointerId); } catch {}
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!dragging || e.pointerId !== pointerId) return;
+      const now = performance.now();
+      const dt = now - lastT;
+      if (dt > 0) {
+        const instVel = -(e.clientY - lastY) / cardH / dt;
+        vel = vel * 0.4 + instVel * 0.6;
+        lastY = e.clientY;
+        lastT = now;
+      }
+      pos = startPos - (e.clientY - startY) / cardH;
+      scheduleApply();
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      if (!dragging || e.pointerId !== pointerId) return;
+      dragging = false;
+      stage.classList.remove("grabbing");
+      try { stage.releasePointerCapture(pointerId); } catch {}
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      let target = Math.round(pos);
+      if (Math.abs(vel) > 0.00045) {
+        target = vel > 0 ? Math.ceil(pos) : Math.floor(pos);
+      }
+      animateTo(target, 260);
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      holdOnce();
+      const now = performance.now();
+      if (now < wheelCooldown || Math.abs(e.deltaY) < 4) return;
+      wheelCooldown = now + 260;
+      const base = Math.round(pos);
+      animateTo(base + (e.deltaY > 0 ? 1 : -1), 280);
+    };
+
+    apply();
+    stage.addEventListener("pointerdown", onPointerDown);
+    stage.addEventListener("pointermove", onPointerMove);
+    stage.addEventListener("pointerup", onPointerUp);
+    stage.addEventListener("pointercancel", onPointerUp);
+    stage.addEventListener("wheel", onWheel, { passive: false });
+
+    return () => {
+      stopAnim();
+      if (rafId) cancelAnimationFrame(rafId);
+      stage.removeEventListener("pointerdown", onPointerDown);
+      stage.removeEventListener("pointermove", onPointerMove);
+      stage.removeEventListener("pointerup", onPointerUp);
+      stage.removeEventListener("pointercancel", onPointerUp);
+      stage.removeEventListener("wheel", onWheel);
+    };
+  }, [n]);
+
   return (
     <>
       <FitText className="body t" size="8.4cqw" lines={2} style={{ marginTop: 10 }}>Some messages were a little too bold to skip…</FitText>
-      <div className={`ldeck${dealt ? " dealt" : ""}`} data-no-nav onPointerDown={() => setReading(true)} onWheel={() => setReading(true)}>
-        <Swiper modules={[EffectCards, Mousewheel]} effect="cards" direction="vertical" loop grabCursor mousewheel watchSlidesProgress
-          cardsEffect={{ perSlideOffset: 9, perSlideRotate: 0, slideShadows: false }} className="larpswiper"
-          // Cards two or more swipes back would pile up above the deck; hide those outright. The card
-          // that comes back on a swipe down stays fully opaque all the way in.
-          onProgress={(sw) => sw.slides.forEach((el) => {
-            el.style.visibility = (el as HTMLElement & { progress: number }).progress > 1.001 ? "hidden" : "";
-          })}>
+      <div ref={deckRef} className="ldeck" data-no-nav>
+        <div ref={stageRef} className="larpswiper">
           {all.map((m, i) => (
-            <SwiperSlide key={m.id}>
-              <div className="ldeal" style={{ animationDelay: `${dealDelay(i)}ms` }}>
-                <LarpCard m={m} n={i + 1} total={all.length} color={LARP_CARD[i % LARP_CARD.length]} />
+            <div key={m.id} ref={(el) => { slideRefs.current[i] = el; }} className="lslide">
+              <div className={i < DEAL_DEPTH ? "ldeal" : "ldeal nod"} style={i < DEAL_DEPTH ? { animationDelay: `${dealDelay(i)}ms` } : undefined}>
+                <LarpCard m={m} n={i + 1} total={n} color={LARP_CARD[i % LARP_CARD.length]} />
               </div>
-            </SwiperSlide>
+            </div>
           ))}
-        </Swiper>
+        </div>
       </div>
       <div className="label larphint on">Swipe up or down</div>
     </>
