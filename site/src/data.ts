@@ -61,6 +61,7 @@ export type Site = {
     top_media: Msg[];
     wave: Msg[];
     larp: Msg[];
+    routine: { versions: string[]; changes: number; hero: string; hero_msgs: Msg[]; stream: Msg[] };
     quiz: { quote: Msg; options: { pid: string; name: string }[]; answer: string }[];
     daily: Record<string, number>;
   };
@@ -73,7 +74,7 @@ export type Site = {
 export const AVATARS: Record<string, string> = {};
 
 export async function loadSite(): Promise<Site> {
-  const r = await fetch("data/site.json");
+  const r = await fetch("data/site.json", { cache: "no-cache" });
   if (!r.ok) throw new Error("site.json missing: run `npm run data`");
   const s: Site = await r.json();
   Object.assign(AVATARS, s.avatars ?? {});

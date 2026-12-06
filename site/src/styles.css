@@ -377,3 +377,16 @@ img, video { display: block; max-width: 100%; }
 @keyframes tapPulse { 50% { scale: 1.06; opacity: 0.7; } }
 @media (prefers-reduced-motion: reduce) { .taphint { animation: none; } }
 .av.masked { background: rgba(255, 255, 255, 0.55); color: #0b0b0b; font-size: 14px; }
+
+/* routine saga */
+.rvers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.rvers .r { border: 1.5px solid rgba(246,244,238,.35); border-radius: 10px; padding: 6px 4px; text-align: center; font: 600 10.5px/1.25 var(--mono); letter-spacing: .04em; text-transform: uppercase; color: rgba(246,244,238,.6); text-decoration: line-through; text-decoration-color: var(--pink); text-decoration-thickness: 2px; }
+.rvers .r b { display: block; font-size: 13px; color: var(--paper); }
+.rvers .r.now { text-decoration: none; border-color: var(--lime); color: var(--lime); }
+.rvers .r.now b { color: var(--lime); }
+.rstream { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; margin-top: 14px; padding-top: 28px; -webkit-mask-image: linear-gradient(transparent, #000 56px); mask-image: linear-gradient(transparent, #000 56px); }
+.rstream::-webkit-scrollbar { display: none; }
+.rstream .chain { gap: 8px; padding-bottom: 6px; }
+.sin { animation: sin .42s var(--ease) both; }
+@keyframes sin { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .sin { animation: none; } }

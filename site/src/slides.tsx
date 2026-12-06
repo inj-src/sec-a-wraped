@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Award, Msg, Person, Site } from "./data";
-import { MONTHS, MONTHS_LONG, fmt, hourLabel, hourSeries, monthSeries, parseRoll } from "./data";
-import { Arrow, Bubble, CountUp, Lightbox, MediaView, R, SysLine, Tile, useReveal } from "./ui";
+import { MONTHS, MONTHS_LONG, fmt, monthSeries, parseRoll } from "./data";
+import { Arrow, Avatar, Bubble, CountUp, Lightbox, MediaView, R, SysLine, Tile, useReveal } from "./ui";
 import { CardStudio } from "./Card";
 
 export type Ctx = {
@@ -87,31 +87,6 @@ function Month({ s }: { s: Site }) {
           </div>
         ))}
       </div>
-    </>
-  );
-}
-
-function Hours({ s }: { s: Site }) {
-  const on = useReveal();
-  const hs = hourSeries(s.group.hours);
-  const max = Math.max(...hs);
-  const top = hs.indexOf(max);
-  const late = hs.slice(0, 5).reduce((a, b) => a + b, 0);
-  return (
-    <>
-      <div className="label" style={{ color: C.lime }}>Peak hour</div>
-      <div className="body h" style={{ marginTop: 10 }}>{on ? "SEC A comes alive at" : "The chat never really sleeps…"}</div>
-      <div className={on ? "on" : ""}>
-        <R i={1} className="display" style={{ color: C.lime, marginTop: 4, fontSize: "28cqw" }}>{hourLabel(top).replace(" ", "")}</R>
-        <R i={2} className="body h2" style={{ marginTop: 10 }}>{fmt(max)} messages in that one hour. And {fmt(late)} more between midnight and 5 AM.</R>
-      </div>
-      <div className="grow" />
-      <div className="hours" aria-hidden>
-        {hs.map((v, i) => (
-          <div key={i} className={`b${i === top ? " top" : ""}`} style={{ height: on ? `${Math.max(3, (v / max) * 100)}%` : 4, transitionDelay: `${i * 25}ms` }} />
-        ))}
-      </div>
-      <div className="foot label" style={{ marginTop: 8, opacity: 0.7 }}><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span></div>
     </>
   );
 }
@@ -228,6 +203,96 @@ function WaveEnd({ s }: { s: Site }) {
       </div>
       <div className="grow" />
       <Tile color={C.lime} style={{ left: -26, bottom: 40, width: 100, height: 100 }} drift />
+    </>
+  );
+}
+
+
+/* ------------------------------------------------------------- routine ---- */
+
+const shortDate = (d: string) => { const x = new Date(d + "T00:00:00"); return `${x.getDate()} ${MONTHS_LONG[x.getMonth()].slice(0, 3)}`; };
+
+function RoutineCount({ s }: { s: Site }) {
+  const on = useReveal(1400);
+  const r = s.group.routine;
+  return (
+    <>
+      <div className="label" style={{ color: C.lime }}>The class routine</div>
+      <div className="body h" style={{ marginTop: 10 }}>{on ? "The department had one job." : "Quick question: what's the routine this week?"}</div>
+      <div className={on ? "on" : ""}>
+        <R i={1} className="display" style={{ fontSize: "13cqw", marginTop: 14 }}>Routine changed</R>
+        <R i={2} className="display" style={{ fontSize: "40cqw", color: C.lime, lineHeight: 0.84 }}><CountUp to={r.changes} start={on} ms={1400} /></R>
+        <R i={3} className="display" style={{ fontSize: "13cqw" }}>times.</R>
+        <R i={4} className="body h2" style={{ marginTop: 12 }}>{r.versions.length} versions since {shortDate(r.versions[0])}. Some lasted a week.</R>
+      </div>
+      <div className="grow" />
+      <div className={`rvers ${on ? "on" : ""}`} aria-label={`Routine versions: ${r.versions.map(shortDate).join(", ")}`}>
+        {r.versions.map((d, i) => (
+          <R i={6 + i} key={d} className={i === r.versions.length - 1 ? "now" : ""}>
+            <b>v{i + 1}</b>{shortDate(d)}
+          </R>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function RoutineHero({ s }: { s: Site }) {
+  const on = useReveal(1400);
+  const r = s.group.routine;
+  const hero = s.people[r.hero];
+  return (
+    <>
+      <div className="label">Meanwhile, one hero</div>
+      <div className="body h" style={{ marginTop: 10 }}>{on ? "Every time, one person turned the department's PDF into a routine you could actually read." : "Every new routine came as a PDF nobody could read. Then…"}</div>
+      <div className={on ? "on" : ""} style={{ marginTop: 18 }}>
+        <R i={1} style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <Avatar pid={r.hero} name={hero?.name ?? "Aabir"} size={76} />
+          <div>
+            <div className="display" style={{ fontSize: "15cqw" }}>{hero?.name ?? "Aabir"}</div>
+            <div className="label" style={{ marginTop: 6 }}>{r.versions.length} routines redrawn · 0 taka charged</div>
+          </div>
+        </R>
+        <div style={{ marginTop: 20, display: "grid", gap: 6 }}>
+          {r.hero_msgs.map((m, i) => <R i={3 + i} key={m.id}><Bubble m={m} clamp={110} showMedia={false} compact /></R>)}
+        </div>
+      </div>
+      <div className="grow" />
+      <Tile color={C.cobalt} style={{ right: -22, bottom: -20, width: 110, height: 110 }} drift />
+    </>
+  );
+}
+
+/** "Aabir, update the routine": the chat's requests arrive one by one and the view keeps scrolling. */
+const streamGap = (m: Msg) => (m.media.length ? 2600 : 1250);
+export const routineStreamMs = (s: Site) => s.group.routine.stream.reduce((a, m) => a + streamGap(m), 1400) + 2600;
+
+function RoutineStream({ s }: { s: Site }) {
+  const list = s.group.routine.stream;
+  const [shown, setShown] = useState(() => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? list.length : 0));
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (shown >= list.length) return;
+    const t = setTimeout(() => setShown((k) => k + 1), shown === 0 ? 1400 : streamGap(list[shown - 1]));
+    return () => clearTimeout(t);
+  }, [shown, list]);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    el.querySelectorAll("video").forEach((v) => { v.loop = true; v.play().catch(() => {}); });
+  }, [shown]);
+  return (
+    <>
+      <div className="label">Aabir, update the routine</div>
+      <div className="display" style={{ fontSize: "10cqw", marginTop: 12 }}>The chat, every time.</div>
+      <div className="rstream" ref={box} aria-live="polite">
+        <div className="chain">
+          {list.slice(0, shown).map((m, i) => (
+            <div key={m.id} className="sin"><Bubble m={m} compact time={i === 0 || m.t.slice(0, 6) !== list[i - 1].t.slice(0, 6)} /></div>
+          ))}
+        </div>
+      </div>
     </>
   );
 }
@@ -455,8 +520,8 @@ function PCard({ p, c }: { p: Person; c: Ctx }) {
 /* ---------------------------------------------------------------- build ---- */
 
 const AWARD_ORDER = [
-  "yapper", "reply_guy", "laugh_factory", "larper", "seconder", "complainer", "exam_panic",
-  "helper", "help_seeker", "silent_supporter", "unsend_king", "editor", "ghost",
+  "yapper", "reply_guy", "laugh_factory", "larper", "complainer", "help_seeker",
+  "helper", "silent_supporter", "unsend_king", "ghost",
 ];
 const AWARD_BG = [C.cobalt, C.lime, C.pink, C.green, C.tangerine, C.lilac, C.ink, C.paper];
 
@@ -465,12 +530,14 @@ export function buildSlides(s: Site, person: Person | null): Slide[] {
     { id: "intro", bg: C.green, duration: 5400, render: () => <Intro s={s} /> },
     { id: "messages", bg: C.pink, duration: NORMAL, render: () => <Messages s={s} /> },
     { id: "month", bg: C.tangerine, duration: NORMAL, render: () => <Month s={s} /> },
-    { id: "hours", bg: C.ink, duration: NORMAL, render: () => <Hours s={s} /> },
     { id: "exploded", bg: C.lilac, duration: NORMAL, render: () => <Exploded s={s} /> },
     { id: "owners", bg: C.lime, duration: NORMAL, render: () => <Owners s={s} /> },
     { id: "media", bg: C.ink, duration: 15000, render: (c) => <TopMedia s={s} c={c} /> },
     { id: "wave", bg: C.pink, duration: NORMAL, render: () => <Wave s={s} /> },
     { id: "wave-end", bg: C.tangerine, duration: 8000, render: () => <WaveEnd s={s} /> },
+    { id: "routine", bg: C.ink, duration: 9000, render: () => <RoutineCount s={s} /> },
+    { id: "routine-hero", bg: C.lime, duration: 10000, render: () => <RoutineHero s={s} /> },
+    { id: "routine-stream", bg: C.lilac, duration: routineStreamMs(s), render: () => <RoutineStream s={s} /> },
     ...Array.from({ length: Math.ceil(s.group.larp.length / LARP_PER_SLIDE) }, (_, k): Slide => (
       { id: `larp-${k + 1}`, bg: C.green, duration: k === 0 ? 12000 : 10000, render: () => <Larp s={s} part={k} /> })),
     ...s.group.quiz.map((_, n): Slide => ({ id: `quiz-${n}`, bg: [C.tangerine, C.cobalt, C.pink][n % 3], duration: Infinity, render: (c) => <Quiz s={s} n={n} c={c} /> })),

@@ -148,7 +148,8 @@ for e, total in emoji_total.most_common():
     pid, n = given_by[e].most_common(1)[0]
     owners.append({"emoji": e, "pid": pid, "name": name(pid), "share": round(n / total, 3), "count": n, "total": total})
 owners.sort(key=lambda o: -o["share"])
-group["emoji_owners"] = owners[:6]
+OWNER_DROP = {"💙"}  # Mom's second row, removed at the admin's request
+group["emoji_owners"] = [o for o in owners[:6] if o["emoji"] not in OWNER_DROP]
 
 # busiest days
 day_msgs = defaultdict(list)
@@ -189,6 +190,32 @@ keep = [m for m in wave if re.search(r"student of the year|congratulations", m[3
         or "ye kya hua" in (m[3] or "")]
 group["wave"] = [msg(m[0]) for m in keep]
 
+# routine saga: the department kept changing the class routine and Aabir redrew it every time.
+# The department site only keeps the latest PDF, so the versions are counted from Aabir's posts.
+def by_suffix(suf):
+    return next(m[0] for m in chat if m[0].endswith(suf))
+
+
+ROUTINE_VERSIONS = ["2026-06-21", "2026-07-05", "2026-07-14", "2026-07-24", "2026-08-22",
+                    "2026-08-28", "2026-09-05", "2026-09-18", "2026-11-19", "2026-11-27"]
+# (text message, optional media message posted alongside it). No routine images: the meme and the video only.
+ROUTINE_STREAM = [("e2XGJUbN5l", None), ("e24d8OR8Zq", None), ("e2-uwORfyr", None), ("e2-15WCfLJ", None),
+                  ("fYJ0_yEmG5", None), ("fkyx1duUMI", None), ("fwLSGLKSEB", "fwLSPs25eH"),
+                  ("gcimke-wPk", "gcikQBcHgm"), ("gcit_YlD-b", "gcitXOAyla"), ("gcoAiLBXDq", None),
+                  ("iG7nXEWXXi", None), ("iG9BnppTAv", None), ("iHSVqo4qpu", None), ("iRccmxXmBw", None)]
+stream = []
+for t, md in ROUTINE_STREAM:
+    o = msg(by_suffix(t))
+    o.pop("reply", None)
+    if md:
+        o["media"] = media_of(by_suffix(md))
+    stream.append(o)
+hero = [msg(by_suffix(x)) for x in ("gbL_Q-Zavi", "gRpcJy68em")]
+for o in hero:
+    o.pop("reply", None)
+group["routine"] = {"versions": ROUTINE_VERSIONS, "changes": len(ROUTINE_VERSIONS) - 1,
+                    "hero": "2303004", "hero_msgs": hero, "stream": stream}
+
 # larp hall of fame: the admin's picks
 LARP_DROP = ("১৩৭ পেজের", "ভাই আর বোনেরা")  # the two January ones, dropped at the admin's request
 larp_ids = [v["id"] for v in picks.values() if v.get("type") == "moment" and v.get("list") == "Larp hall of fame"
@@ -223,12 +250,10 @@ AWARDS = [  # (source, key, title, line, unit)
     ("label", "larper", "Top Larper", "Made the boldest claims with the least evidence.", "larp points"),
     ("label", "helper", "Top Helper", "Answered the most questions and shared the useful stuff.", "help points"),
     ("label", "help_seeker", "Bhai Ektu Jodi", "Asked the chat for help more than anyone else.", "asks"),
-    # @everyone Abuser, Night Owl, Professional Reactor and Lightning Reactor removed at the admin's request
+    # @everyone Abuser, Exam Panic Button, Edit-er Raja, Night Owl, Professional Reactor and Lightning Reactor removed at the admin's request
     ("stat", "silent_supporter", "Silent Supporter", "Barely typed a word, still reacted to everything.", "reactions per message"),
     ("label", "complainer", "Professional Complainer", "Filed the most complaints and rants all year.", "complaints"),
-    ("label", "exam_panic", "Exam Panic Button", "Led the section in CT, lab and routine panic.", "panics"),
     ("stat", "unsend_king", "Unsend Speedrunner", "Unsent the most messages in the group.", "unsends"),
-    ("stat", "editor", "Edit-er Raja", "Send first, fix the typo later. Edited the most messages.", "edits"),
     ("stat", "ghost", "The Ghost", "In the group all year, zero messages sent.", "messages"),
 ]
 awards = []
@@ -247,9 +272,7 @@ for src, key, title, line, unit in AWARDS:
             ev = msg(i)
             break
     awards.append({"key": key, "title": title, "line": line, "unit": unit, "rows": out_rows, "example": ev})
-# "2️⃣" Bolte Ostad (Gemini #13) is an award now, not a group slide
-awards.append({"key": "seconder", "title": "2️⃣ Bolte Ostad", "line": "In SEC A you don't write \"I agree\". You press 2️⃣. Most 2️⃣ 3️⃣ 4️⃣ 5️⃣ taps.",
-               "unit": "taps", "rows": [{"pid": p, "name": name(p), "value": v} for p, v in sec.most_common(3)], "example": None})
+# 2️⃣ Bolte Ostad removed at the admin's request
 
 # ---- personal cards --------------------------------------------------------------------------------
 pm = defaultdict(list)
