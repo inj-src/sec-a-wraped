@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Award, Msg, Person, Site } from "./data";
 import { MONTHS, MONTHS_LONG, fmt, monthSeries, parseRoll } from "./data";
 import { Arrow, Avatar, Bubble, FitText, CountUp, Lightbox, MediaView, R, SysLine, Tile, useReveal } from "./ui";
@@ -266,23 +266,35 @@ function RoutineHero({ s }: { s: Site }) {
 }
 
 /** "Aabir, update the routine": the chat's requests arrive one by one and the view keeps scrolling. */
-const streamGap = (m: Msg) => (m.media.length ? 2600 : 1250);
-export const routineStreamMs = (s: Site) => s.group.routine.stream.reduce((a, m) => a + streamGap(m), 1400) + 2600;
+const STREAM_START = 700;
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const streamGap = (m: Msg) => (m.media.length ? 1500 : 650);
+export const routineStreamMs = (s: Site) => s.group.routine.stream.reduce((a, m) => a + streamGap(m), STREAM_START) + 2600;
 
 function RoutineStream({ s }: { s: Site }) {
   const list = s.group.routine.stream;
-  const [shown, setShown] = useState(() => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? list.length : 0));
+  const [shown, setShown] = useState(() => (reducedMotion() ? list.length : 0));
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (shown >= list.length) return;
-    const t = setTimeout(() => setShown((k) => k + 1), shown === 0 ? 1400 : streamGap(list[shown - 1]));
+    const t = setTimeout(() => setShown((k) => k + 1), shown === 0 ? STREAM_START : streamGap(list[shown - 1]));
     return () => clearTimeout(t);
   }, [shown, list]);
+  // Fetch the meme and the video up front so they don't arrive as an empty box.
   useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-    el.querySelectorAll("video").forEach((v) => { v.loop = true; v.play().catch(() => {}); });
+    list.flatMap((m) => m.media).forEach((x) => { if (x.type !== "video") new Image().src = x.src; });
+  }, [list]);
+  // The list is pinned to the bottom by layout (see .rstream), so the newest message is always
+  // in view without scrolling. Here we only slide the list up by the new message's height.
+  useLayoutEffect(() => {
+    const chain = box.current?.firstElementChild as HTMLElement | null;
+    const last = chain?.lastElementChild as HTMLElement | null;
+    if (!chain || !last || reducedMotion()) return;
+    chain.animate([{ transform: `translateY(${last.offsetHeight + 8}px)` }, { transform: "none" }],
+      { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" });
+  }, [shown]);
+  useEffect(() => {
+    box.current?.querySelectorAll("video").forEach((v) => { v.loop = true; v.play().catch(() => {}); });
   }, [shown]);
   return (
     <>
