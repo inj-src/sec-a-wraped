@@ -1,10 +1,8 @@
-data/
+/data/
 node_modules/
 .venv/
 __pycache__/
 .env
-site/public/data/
-site/public/media/
 site/node_modules/
 site/dist/
 *.tsbuildinfo
