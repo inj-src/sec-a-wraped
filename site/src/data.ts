@@ -114,6 +114,11 @@ function preloadMedia(s: Site) {
   else setTimeout(start, 600);
 }
 
+/** Whether the visitor has moved between pages inside the site, so a Back button can step back
+ *  instead of leaving (a page opened straight from a link has nothing of ours behind it). */
+export const nav = { moved: false };
+if (typeof window !== "undefined") window.addEventListener("hashchange", () => { nav.moved = true; });
+
 /** The roll whose personal slides this browser has reached, so the home page can skip straight to
  *  that card. Storage can be blocked (private mode, previews), so every access is guarded. */
 const SEEN_KEY = "secaw.roll";

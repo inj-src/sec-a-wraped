@@ -230,3 +230,29 @@
 @media (prefers-reduced-motion: reduce) {
   .me-dashes i::after { transition: none; }
 }
+
+/* The AI notice (one classmate's page only): a keycap card over a dark screen. Not under .me-page:
+   it is portalled to <body>. */
+.ainote { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: rgba(8, 8, 8, 0.9);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); overscroll-behavior: contain; animation: ainote-in .3s var(--ease); }
+@keyframes ainote-in { from { opacity: 0; } }
+.ainote-card { width: min(440px, 100%); background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 22px;
+  box-shadow: 8px 8px 0 var(--pink); padding: 22px 20px 20px; display: grid; gap: 12px; }
+.ainote-k { display: inline-block; justify-self: start; background: var(--ink); color: var(--lime); padding: 5px 9px; border-radius: 8px; font-size: 11px; }
+.ainote-card h2 { margin: 0; font-size: clamp(28px, 8vw, 38px); line-height: 0.98; letter-spacing: -0.02em; }
+.ainote-card p { margin: 0; font-size: 16px; line-height: 1.4; font-weight: 500; }
+.ainote-wait { position: relative; display: flex; align-items: center; gap: 12px; margin-top: 4px; padding: 10px 14px 14px; border-radius: 14px; background: var(--ink); color: var(--paper); overflow: hidden; }
+.ainote-wait b { font-size: 40px; line-height: 1; min-width: 1.2em; color: var(--lime); font-variant-numeric: tabular-nums; }
+.ainote-wait .label { font-size: 11px; opacity: 0.8; }
+.ainote-wait i { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: var(--lime); transform-origin: left; animation: ainote-bar linear forwards; }
+@keyframes ainote-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.ainote-nope { color: var(--pink); font-size: 11px; filter: brightness(.8); }
+.ainote-slide { position: relative; height: 60px; border-radius: 999px; background: var(--ink); padding: 4px; display: flex; align-items: center; margin-top: 4px; touch-action: none; }
+.ainote-slide.back { justify-content: flex-end; }
+.ainote-hint { position: absolute; inset: 0; display: grid; place-items: center; color: var(--paper); font-size: 11px; pointer-events: none; padding: 0 60px; text-align: center; }
+.ainote-knob { position: relative; z-index: 1; width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--lime); color: var(--ink); font-size: 22px; font-weight: 800;
+  display: grid; place-items: center; cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.ainote-knob:active { cursor: grabbing; }
+.ainote-knob.spring { transition: transform .55s cubic-bezier(.34, 1.56, .64, 1); }
+.ainote-knob:focus-visible { outline: 2.5px solid var(--pink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .ainote { animation: none; } .ainote-knob.spring { transition: none; } }
