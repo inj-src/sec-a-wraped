@@ -151,7 +151,7 @@ function Certificate({ name, onClose }: { name: string; onClose: () => void }) {
               </svg>
             </div>
             <div className="cert-sign">
-              <span className="cert-script">SEC A Wrapped</span>
+              <span className="cert-script">SEC A</span>
               <span className="cert-line">Official Witness<br />{date}</span>
             </div>
           </div>
