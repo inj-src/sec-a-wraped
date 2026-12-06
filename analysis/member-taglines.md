@@ -26,18 +26,18 @@ Don't use the `|` character inside a cell.
 | 2303015 | Kaif             | The Tuition Lord        | #1 in replies, #2 in messages. Class is always in session. |
 | 2303016 | Siam             | The 🚬                  | One line from you and the whole chat is laughing.          |
 | 2303017 | Maliha           | The Observer            | One message all year. Saw everything else.                 |
-| 2303018 | Nibir            | The Observer            | Four messages. Read every single one of the others.        |
+| 2303018 | Nibir            | The Lurker              | Four messages. Read every single one of the others.        |
 | 2303019 | Tasin            | The Hype Squad          | 16 messages, 216 reactions. All hype, no talk.             |
 | 2303020 | Shakib           | The Married Guy         | Has bigger responsibilities than the group chat now.       |
 | 2303021 | Akash            | The Hit-and-Runner      | Drops the joke and walks away.                             |
 | 2303023 | Ishtiaque        | The Missing Person      | Shows up, says something, disappears again.                |
 | 2303024 | Raiyan           | The Punchline Sniper    | 61 messages, 131 reactions. Every joke counted.            |
-| 2303025 | Preetom          | The Observer            | Eight messages. Says little, misses nothing.               |
+| 2303025 | Preetom          | The Quiet One           | Eight messages. Says little, misses nothing.               |
 | 2303026 | Brinto           | The Ex-CR               | Gave up the badge, kept the mic: #1 in the chat.           |
 | 2303027 | Omi              | The Laugh Track         | Laughs at everything, and gets laughs back.                |
-| 2303028 | Sifat            | The Observer            | Two messages, 36 reactions. There, just quietly.           |
+| 2303028 | Sifat            | The Low-Key Fan         | Two messages, 36 reactions. There, just quietly.           |
 | 2303029 | Shahrima         | The Observer            | Sees it all, says just enough.                             |
-| 2303030 | Dipannita Biswas | The Observer            | 124 reactions, 14 messages. Mostly watching.               |
+| 2303030 | Dipannita Biswas | The Like Button         | 124 reactions, 14 messages. Mostly watching.               |
 | 2303031 | Mursona          | The Observer            | Zero messages. Still in the group, still watching.         |
 | 2303032 | Digonto          | The Observer            | Not a single message. A thumbs-up here and there.          |
 | 2303033 | Araf             | The Faculty             | Speaks rarely, like it's office hours.                     |
@@ -48,14 +48,14 @@ Don't use the `|` character inside a cell.
 | 2303038 | Arafat           | The Entrepreneur        | Always one idea away from a startup.                       |
 | 2303039 | Sojib            | The Silent Punchline    | Quiet until the punchline lands.                           |
 | 2303040 | Riyad            | The Ideal Citizen       | 496 reactions given. Backs everyone, every time.           |
-| 2303041 | Maraj            | The Observer            | Zero messages, one reaction. Peak observer.                |
+| 2303041 | Maraj            | The Invisible One       | Zero messages, one reaction. Peak observer.                |
 | 2303042 | Rayan            | The Baker               | Always something in the oven, usually after midnight.      |
 | 2303043 | Injamul          | The Unofficial CR       | 297 reactions and every update shared. CR in all but name. |
 | 2303044 | Tahsin           | The Cute Boy            | Two reactions all year. Saving the charm.                  |
 | 2303045 | Mariya           | The Supporter           | Always backing someone up, 188 messages' worth.            |
 | 2303048 | Utsho            | Choto 🤏                | Small name, 366 reactions. Never small in the chat.        |
-| 2303049 | Saikot           | The Observer            | 13 messages, 38 reactions. Picks the right moments.        |
-| 2303050 | Sabid            | The Observer            | Turns up five days a year, reads the rest.                 |
+| 2303049 | Saikot           | The Timing Expert       | 13 messages, 38 reactions. Picks the right moments.        |
+| 2303050 | Sabid            | The Part-Timer          | Turns up five days a year, reads the rest.                 |
 | 2303051 | Zidan            | The Tour Guy            | Knows the next trip before it's planned.                   |
 | 2303052 | Labib            | The Cook                | Always cooking something up in the chat.                   |
 | 2303053 | Raisa            | The Reactor             | Reacts to everything, with 310 messages on top.            |
