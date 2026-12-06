@@ -175,7 +175,8 @@ export function Story({ site, initialRoll, initialSlide }: { site: Site; initial
   const onDown = (e: React.PointerEvent) => {
     const el = e.target as HTMLElement;
     // An area marked data-swipe-x keeps its taps and up/down drags but hands sideways swipes to the story.
-    const side = !!el.closest("[data-swipe-x]");
+    // (The nearest marked area decides, so a no-nav overlay inside one keeps all its gestures.)
+    const side = !!el.closest("[data-no-nav]")?.hasAttribute("data-swipe-x");
     if ((!side && el.closest("[data-no-nav], button, a, input, video, label")) || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
     down.current = { t: performance.now(), x: e.clientX, y: e.clientY, dx: 0, drag: false, side };
     if (!side) setPressHold(true);
