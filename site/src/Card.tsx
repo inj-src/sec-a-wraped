@@ -123,9 +123,13 @@ export const ShareCard = forwardRef<HTMLDivElement, { p: Person; style: number; 
   );
 });
 
+/* snapdom draws the card; it keeps the fonts it embedded between saves, so only the first save pays
+   for them. Loaded once the studio is on screen, so the first tap on Save doesn't wait for it. */
+const loadSnapdom = () => import("@zumer/snapdom");
 async function renderPng(el: HTMLElement) {
-  const { toBlob } = await import("html-to-image");
-  const blob = await toBlob(el, { pixelRatio: 1080 / 360, cacheBust: true });
+  const { snapdom } = await loadSnapdom();
+  // 360 px card at 3x = 1080 px wide. dpr 1, or a 3x phone screen would multiply it again.
+  const blob = await snapdom.toBlob(el, { scale: 1080 / 360, dpr: 1, format: "png", embedFonts: true });
   if (!blob) throw new Error("Could not draw the card.");
   return blob;
 }
@@ -300,6 +304,7 @@ export function CardStudio({ p, compact, extra, people }: {
   const fileName = `sec-a-wrapped-${cur.roll}-${st.id}.png`;
   // The card on screen: in the carousel that is the active slide's card, not the first one rendered.
   const card = () => (carousel ? strip.current?.querySelector<HTMLElement>(".swiper-slide-active .cv-root") : ref.current) ?? null;
+  useEffect(() => { loadSnapdom().catch(() => {}); }, []);
   const [canShare, setCanShare] = useState(false);
   useEffect(() => {
     try {
