@@ -23,6 +23,7 @@ const rise = {
 /** Bars grow from their base, one after another, once the chart scrolls into view. */
 const growY: Variants = { off: { scaleY: 0 }, on: (i: number) => ({ scaleY: 1, transition: { delay: 0.15 + i * 0.035, duration: 0.6, ease: EASE } }) };
 const growX: Variants = { off: { scaleX: 0 }, on: (i: number) => ({ scaleX: 1, transition: { delay: 0.1 + i * 0.08, duration: 0.8, ease: EASE } }) };
+const fadeN: Variants = { off: { opacity: 0 }, on: (i: number) => ({ opacity: 1, transition: { delay: 0.45 + i * 0.035, duration: 0.3 } }) };
 const chart = { initial: "off", whileInView: "on", viewport: { once: true, amount: 0.4 } } as const;
 
 /** A number that counts up the first time it is on screen (CountUp already respects reduced motion). */
@@ -73,8 +74,9 @@ function Band({ ch, n, total, tone, kicker, title, children, refCb }: {
 }
 
 /** Fills each progress dash with how far you are through its chapter. Writes CSS vars, no re-renders. */
-function useChapterProgress(sections: React.RefObject<(HTMLElement | null)[]>, dashes: React.RefObject<(HTMLElement | null)[]>) {
+function useChapterProgress(sections: React.RefObject<(HTMLElement | null)[]>, dashes: React.RefObject<(HTMLElement | null)[]>, roll: string) {
   useEffect(() => {
+    dashes.current.forEach((d) => d?.style.setProperty("--p", "0"));
     let raf = 0;
     const update = () => {
       raf = 0;
@@ -93,7 +95,7 @@ function useChapterProgress(sections: React.RefObject<(HTMLElement | null)[]>, d
     window.addEventListener("scroll", on, { passive: true });
     window.addEventListener("resize", on);
     return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); cancelAnimationFrame(raf); };
-  }, [sections, dashes]);
+  }, [sections, dashes, roll]);
 }
 
 const PLACE = ["1st", "2nd", "3rd"];
@@ -103,12 +105,12 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
   useEffect(() => { window.scrollTo(0, 0); }, [roll]);
   const sections = useRef<(HTMLElement | null)[]>([]);
   const dashes = useRef<(HTMLElement | null)[]>([]);
-  useChapterProgress(sections, dashes);
+  useChapterProgress(sections, dashes, roll);
 
-  // Name → pid, so the people chapter can show real profile photos for twin, fan and bestie.
-  const pidByName = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const x of Object.values(site.people)) if (!m.has(x.name)) m.set(x.name, x.pid);
+  // Name → person, so the people chapter can show real profile photos and link to their pages.
+  const byName = useMemo(() => {
+    const m = new Map<string, { pid: string; roll: string }>();
+    for (const x of Object.values(site.people)) if (!m.has(x.name)) m.set(x.name, { pid: x.pid, roll: x.roll });
     return m;
   }, [site]);
   // Everyone's message count, loudest first: the skyline you stand in.
@@ -130,12 +132,15 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
     { id: "hid", name: "The stuff you hid" },
     { id: "people", name: "Who was around" },
     ...(p.top_messages.length ? [{ id: "bangers", name: "Your most-reacted messages" }] : []),
+    { id: "card", name: "Your card" },
   ];
   const total = chapters.length;
   const reg = (i: number) => (el: HTMLElement | null) => { sections.current[i] = el; };
   const jump = (i: number) => sections.current[i]?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 
+  const cardAt = total - 1;
   const silent = p.messages === 0;
+  const pad2 = (n: number) => String(n).padStart(2, "0");
   const maxM = Math.max(1, ...p.months);
   const topM = p.months.indexOf(Math.max(...p.months));
   const bn = p.bangla_share;
@@ -159,9 +164,15 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
     people: p.twin ? <>Your chat twin is {p.twin.name}.</> : p.fan ? <>{p.fan.name} was your #1 fan.</> : "Who was around.",
   };
 
-  const Face = ({ name, size = 44 }: { name: string; size?: number }) => {
-    const pid = pidByName.get(name);
-    return pid ? <Avatar pid={pid} name={name} size={size} /> : null;
+  /** A classmate: photo + name, linking to their own See more page when we can find them. */
+  const Mate = ({ name, size = 40, fit }: { name: string; size?: number; fit?: string }) => {
+    const x = byName.get(name);
+    const label = fit ? <FitText size={fit} lines={2} className="display nm">{name}</FitText> : <span className="nm">{name}</span>;
+    const link = !!x && x.roll !== p.roll;
+    const inner = <>{x && <Avatar pid={x.pid} name={name} size={size} />}<span className="nmrow">{label}{link && <Arrow size={14} />}</span></>;
+    return link
+      ? <a className="who mate" href={`#/me/${x.roll}`} aria-label={`${name}: open their page`}>{inner}</a>
+      : <span className="who">{inner}</span>;
   };
 
   return (
@@ -184,15 +195,21 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
         </div>
 
         <main>
-          {/* 01 · You: name, archetype sticker, awards, and the share card. */}
+          {/* 01 · You: who you are on the left; your awards (or your signature emoji) on the right. */}
           <section ref={reg(0)} className="me-band me-intro t-ink" aria-label={p.name}>
             <div className="me-tile a" aria-hidden />
             <div className="me-tile b" aria-hidden />
             <div className="me-in me-hero-in">
               <div className="me-hero-text">
-                <motion.div className="label" {...rise}>01 / {String(total).padStart(2, "0")} · Roll {p.roll}{p.cr ? " · CR" : ""}</motion.div>
+                <motion.div className="me-pills" {...rise}>
+                  <span className="label me-pill">01 / {pad2(total)}</span>
+                  <span className="label me-pill">Roll {p.roll}</span>
+                  <span className="label me-pill lime">#{p.rank} of {p.of}</span>
+                  {p.cr && <span className="label me-pill pink">CR</span>}
+                </motion.div>
                 <motion.h1 className="display me-name" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }}>
-                  <FitText size="clamp(64px, 19vw, 150px)" lines={2}>{p.name}</FitText>
+                  <span className="me-face"><Avatar pid={p.pid} name={p.name} size={88} /></span>
+                  <FitText size="clamp(56px, 15vw, 132px)" lines={2}>{p.name}</FitText>
                 </motion.h1>
                 <motion.div className="me-sticker" initial={{ opacity: 0, rotate: 4, scale: 0.92 }} animate={{ opacity: 1, rotate: -3, scale: 1 }}
                   transition={{ type: "spring", stiffness: 260, damping: 18, delay: 0.25 }}>
@@ -200,7 +217,13 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
                   <div className="label">{p.archetype.bangla}</div>
                 </motion.div>
                 <motion.p className="me-line" {...rise}>{p.archetype.line}</motion.p>
-                {awards.length > 0 && (
+                <motion.div className="me-cta" {...rise}>
+                  <button className="btn lime" onClick={() => jump(cardAt)}>Get your share card <Arrow dir="down" /></button>
+                  <a className="btn ghost" href={`#/story/${roll}`}>Replay story <Arrow /></a>
+                </motion.div>
+              </div>
+              <div className="me-hero-side">
+                {awards.length > 0 ? (
                   <div className="me-awards">
                     <motion.div className="label me-sub" {...rise}>{awards.length === 1 ? "Your award" : `Your ${awards.length} awards`}</motion.div>
                     {awards.map((a) => (
@@ -214,12 +237,15 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
                       </motion.div>
                     ))}
                   </div>
-                )}
+                ) : p.signature ? (
+                  <motion.div className="me-sig" initial={{ opacity: 0, rotate: 0, scale: 0.9 }} animate={{ opacity: 1, rotate: -6, scale: 1 }}
+                    transition={{ type: "spring", stiffness: 200, damping: 16, delay: 0.35 }}>
+                    <div className="label">Your signature</div>
+                    <div className="emo">{p.signature.emoji}</div>
+                    <div className="label">{Math.round(p.signature.share * 100)}% of the reactions you gave</div>
+                  </motion.div>
+                ) : null}
               </div>
-              <motion.div className="me-card" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE, delay: 0.15 }}>
-                <div className="label me-sub">Your card · save it, post it</div>
-                <CardStudio p={p} />
-              </motion.div>
             </div>
           </section>
 
@@ -234,7 +260,7 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
                 <motion.i key={i} custom={i * 0.25} variants={growY} className={i === p.rank - 1 ? "me" : ""}
                   style={{ height: `${Math.max(2, Math.sqrt(v / skyMax) * 100)}%` }} />
               ))}
-              <span className="me-pin label" style={{ left: `${((p.rank - 0.5) / p.of) * 100}%` }}>You</span>
+              <span className="me-pin label" style={{ left: `clamp(22px, ${((p.rank - 0.5) / p.of) * 100}%, calc(100% - 22px))` }}>You</span>
             </motion.div>
             <div className="me-rows two">
               <Row k="Reactions in" v={<Num to={p.reactions_received} />} s={p.top_received.length ? p.top_received.map(([e, n]) => <span key={e} className="me-emo">{e} {n}</span>) : "on your messages"} />
@@ -242,19 +268,30 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
               <Row k="Reaction speed" v={speedLabel(p.reaction_speed)} s="typical time to react" />
               <Row k="Larp moments" v={<Num to={p.larp} />} s="big claims spotted" />
             </div>
+            <motion.div className="me-also" {...rise}>
+              <span className="label">Also logged</span>
+              <span><b className="display"><Num to={p.laughs} /></b>😆 laughs on your messages</span>
+              <span><b className="display"><Num to={p.seconds} /></b>times you seconded someone</span>
+            </motion.div>
           </Band>
 
           {/* 03 · When: the month chart, plus the time-shaped stats. */}
           <Band ch={chapters[2]} n={3} total={total} tone="cobalt" kicker="When you talked" title={titles.when} refCb={reg(2)}>
-            <motion.div className="me-months" role="img" aria-label={`Messages per month: ${p.months.map((v, i) => `${MONTHS[i]} ${v}`).join(", ")}`} {...chart}>
-              {p.months.map((v, i) => (
-                <div className="col" key={i}>
-                  <span className="n">{v > 0 ? v : ""}</span>
-                  <div className="track"><motion.i custom={i} variants={growY} className={i === topM && v > 0 ? "top" : ""} style={{ height: `${(v / maxM) * 100}%` }} /></div>
-                  <span className="m label">{MONTHS[i][0]}</span>
-                </div>
-              ))}
-            </motion.div>
+            {silent ? (
+              <motion.p className="me-empty" {...rise}>Twelve months, zero messages. The chart had nothing to draw.</motion.p>
+            ) : (
+              <motion.div className="me-months" role="img" aria-label={`Messages per month: ${p.months.map((v, i) => `${MONTHS[i]} ${v}`).join(", ")}`} {...chart}>
+                {p.months.map((v, i) => (
+                  <div className="col" key={i}>
+                    <div className="track">
+                      <motion.i custom={i} variants={growY} className={i === topM && v > 0 ? "top" : ""} style={{ height: `${(v / maxM) * 100}%` }} />
+                      {v > 0 && <motion.span className="n" custom={i} variants={fadeN} style={{ bottom: `${(v / maxM) * 100}%` }}>{v}</motion.span>}
+                    </div>
+                    <span className="m label">{MONTHS[i][0]}</span>
+                  </div>
+                ))}
+              </motion.div>
+            )}
             <div className="me-rows">
               <Row k="Best month" v={p.best_month ? MONTHS_LONG[p.best_month - 1] : "-"} s={p.best_month ? `${p.months[p.best_month - 1]} messages` : "no messages yet"} />
               <Row k="Active days" v={<Num to={p.active_days} />} s="days you said something" />
@@ -317,7 +354,7 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
                 <div className="label">Chat twin</div>
                 {p.twin ? (
                   <>
-                    <div className="who"><Face name={p.twin.name} size={40} /><span className="display">{p.twin.name}</span></div>
+                    <Mate name={p.twin.name} fit="28px" />
                     <div className="display pct">{p.twin.match}%</div>
                     <div className="s">same rhythm and emojis</div>
                   </>
@@ -327,7 +364,7 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
                 <div className="label">Total opposite</div>
                 {p.opposite ? (
                   <>
-                    <div className="who"><Face name={p.opposite.name} size={40} /><span className="display">{p.opposite.name}</span></div>
+                    <Mate name={p.opposite.name} fit="28px" />
                     <div className="display pct">{p.opposite.match}%</div>
                     <div className="s">only this alike</div>
                   </>
@@ -335,8 +372,8 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
               </div>
             </motion.div>
             <div className="me-rows">
-              <Row stack k="#1 fan" v={p.fan ? <span className="who"><Face name={p.fan.name} size={36} />{p.fan.name}</span> : "-"} s={p.fan ? `${p.fan.count} reactions on your messages` : "nobody yet"} />
-              <Row stack k="Chat bestie" v={p.bestie ? <span className="who"><Face name={p.bestie.name} size={36} />{p.bestie.name}</span> : "-"} s={p.bestie ? `${p.bestie.to} replies from you, ${p.bestie.from} back` : "nobody yet"} />
+              <Row stack k="#1 fan" v={p.fan ? <Mate name={p.fan.name} size={36} /> : "-"} s={p.fan ? `${p.fan.count} reactions on your messages` : "nobody yet"} />
+              <Row stack k="Chat bestie" v={p.bestie ? <Mate name={p.bestie.name} size={36} /> : "-"} s={p.bestie ? `${p.bestie.to} replies from you, ${p.bestie.from} back` : "nobody yet"} />
             </div>
           </Band>
 
@@ -354,11 +391,18 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
             </Band>
           )}
 
-          <section className="me-band me-outro t-ink">
-            <div className="me-in me-solo">
-              <motion.div {...rise}>
-                <div className="label">The end · for now</div>
-                <h2 className="display">That was your 2026, {p.name}.</h2>
+          {/* Last: your card. The share studio lives here at every size; the hero's button jumps down to it. */}
+          <section ref={reg(cardAt)} className="me-band me-outro t-ink" aria-labelledby="me-h-card">
+            <div className="me-in me-outro-in">
+              <motion.div className="me-outro-head" {...rise}>
+                <div className="label">{pad2(total)} / {pad2(total)} · Your card</div>
+                <h2 id="me-h-card" className="display">That was your 2026,<FitText size="clamp(44px, 8vw, 88px)" lines={2}>{p.name}.</FitText></h2>
+                <p className="me-line">Pick a style and a colour, then save it and post it.</p>
+              </motion.div>
+              <motion.div className="me-card" {...rise}>
+                <CardStudio p={p} />
+              </motion.div>
+              <motion.div className="me-outro-end" {...rise}>
                 <div className="acts">
                   <a className="btn lime" href={`#/story/${roll}`}>Replay story <Arrow /></a>
                   <a className="btn ghost" href="#/">Back to home</a>
