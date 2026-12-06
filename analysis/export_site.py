@@ -506,6 +506,17 @@ for pid, c in cards.items():
         t, bn_name, line = "The Real CR", "Asol CR", "Announcements, @everyone and answers. The section runs on you."
     c["archetype"] = {"key": k, "title": t, "bangla": bn_name, "line": line}
 
+# Hand-picked titles (data/member-titles.md, filled in by the user): "Your title" wins, else the table's
+# "Current title" column, which the user edited directly. The archetype's tagline and line stay as computed.
+TITLES_MD = os.path.join(ROOT, "data", "member-titles.md")
+if os.path.exists(TITLES_MD):
+    for row in open(TITLES_MD, encoding="utf-8"):
+        cells = [x.strip() for x in row.strip().strip("|").split("|")]
+        if len(cells) >= 3 and cells[0] in cards:
+            title = (cells[3] if len(cells) > 3 else "") or cells[2]
+            if title:
+                cards[cells[0]]["archetype"]["title"] = title
+
 # The Ghost: fewest messages, then fewest reactions given, from the same counts the cards use
 for a in awards:
     if a["key"] == "ghost":
