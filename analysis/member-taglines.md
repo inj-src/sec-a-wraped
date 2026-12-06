@@ -18,7 +18,7 @@ Don't use the `|` character inside a cell.
 | 2303007 | Maisum           | The Faculty Member      | Talks like a teacher, reacts like a classmate.             |
 | 2303008 | Mom              | The Observer            | 11 messages, 198 reactions. Watching over everyone.        |
 | 2303009 | Arafat           | The Legend              | Bold claims, faster unsends. A legend at both.             |
-| 2303010 | Sanchita         | The Assignment Supplier | When the deadline hits, everyone knows who to ask.         |
+| 2303010 | Sanchita         | The Assignment Seeker   | When the deadline hits, everyone knows who to ask.         |
 | 2303011 | Farhan           | The Faculty Member      | Can open his own university.                               |
 | 2303012 | Di Pro           | The Unofficial CR       | No badge, still answers every question first.              |
 | 2303013 | Palash           | The Juari               | Always up for a bet, never short of a reaction.            |
