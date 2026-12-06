@@ -214,8 +214,9 @@ group["top_media"] = [msg(m[0]) for m in media_msgs[:8]]
 
 # images that started conversations (not the most-reacted ones): ranked by replies and by how many
 # messages followed within 15 minutes, then hand-picked (no routines, exam papers or profiles)
-# the funniest memes of the year, picked by eye from every photo the chat posted (top 6 excluded)
-VITAL_MEDIA = ["mid.$gACEpeaNbyYOiDUpiK2b3AUUrHkK4", "mid.$gACEpeaNbyYOkEJEddmd30vFfwheb", "mid.$gACEpeaNbyYOiDVv9Emb3Bar85WRY", "mid.$gACEpeaNbyYOiDV1ormb3BgY2Y2lu", "mid.$gACEpeaNbyYOl37q2hGfrnVpFM2rN", "mid.$gACEpeaNbyYOnLmc_mGg_SHysFnQu", "mid.$gACEpeaNbyYOmzRPz12gm86oey2FJ", "mid.$gACEpeaNbyYOnPKxJhGhC2b6kA2uh", "mid.$gACEpeaNbyYOjrZYn-WdfFDcWrQE8", "mid.$gACEpeaNbyYOjIkia-mc8QNPpSyT9"]
+# the funniest memes of the year, picked by eye from every photo the chat posted (top 6 excluded;
+# Mr Bean dropped at the admin's request)
+VITAL_MEDIA = ["mid.$gACEpeaNbyYOiDUpiK2b3AUUrHkK4", "mid.$gACEpeaNbyYOkEJEddmd30vFfwheb", "mid.$gACEpeaNbyYOiDVv9Emb3Bar85WRY", "mid.$gACEpeaNbyYOiDV1ormb3BgY2Y2lu", "mid.$gACEpeaNbyYOl37q2hGfrnVpFM2rN", "mid.$gACEpeaNbyYOnLmc_mGg_SHysFnQu", "mid.$gACEpeaNbyYOnPKxJhGhC2b6kA2uh", "mid.$gACEpeaNbyYOjrZYn-WdfFDcWrQE8", "mid.$gACEpeaNbyYOjIkia-mc8QNPpSyT9"]
 reply_count = Counter(m[6] for m in chat if m[6])
 group["vital_media"] = []
 for mid in VITAL_MEDIA:
