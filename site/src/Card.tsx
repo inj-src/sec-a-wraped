@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Person } from "./data";
 import { MONTHS_LONG, fmt, hourLabel } from "./data";
-import { Arrow } from "./ui";
+import { Arrow, FitText } from "./ui";
 
 /* Share card studio. Like git-wrapped's share sheet: several card styles, a colour theme per style,
    and two export sizes. Cards are laid out at 360 px wide and exported at 3x (1080 px). */
@@ -19,7 +19,6 @@ const INK = "#0B0B0B", PAPER = "#F6F4EE", LIME = "#D4FF3F", PINK = "#FF4FB0", CO
 type CardProps = { p: Person; f: Format; t: Theme };
 type Style = { id: string; label: string; themes: Theme[]; Card: (x: CardProps) => ReactNode };
 
-const nameSize = (name: string, width: number, max: number) => Math.min(max, Math.floor(width / (Math.max(name.length, 3) * 0.74)));
 const topAward = (p: Person) => [...p.awards].sort((a, b) => a.place - b.place)[0];
 const placeText = (n: number) => ["1st", "2nd", "3rd"][n - 1] ?? `${n}th`;
 
@@ -31,7 +30,7 @@ function Poster({ p, f, t }: CardProps) {
       <i className="deco" style={{ background: t.tiles[0], right: -34, top: sq ? 130 : 210, rotate: "-10deg" }} />
       <i className="deco" style={{ background: t.tiles[1], right: 40, top: sq ? 196 : 300, width: 54, height: 54, rotate: "12deg" }} />
       <div className="row label"><span>SEC A Wrapped · 2026</span><span>#{p.roll.slice(-2)}</span></div>
-      <div className="display nm" style={{ fontSize: nameSize(p.name, 304, sq ? 70 : 88), marginTop: sq ? 18 : 34 }}>{p.name}</div>
+      <FitText className="display nm" size={sq ? "70px" : "88px"} style={{ marginTop: sq ? 18 : 34 }}>{p.name}</FitText>
       <div className="stk label" style={{ background: INK, color: t.accent }}>{p.archetype.title}</div>
       {!sq && <div className="sub">{p.archetype.line}</div>}
       <div className="grow" />
@@ -57,7 +56,7 @@ function Bento({ p, f, t }: CardProps) {
       <div className="row label" style={{ padding: "0 4px" }}><span>SEC A Wrapped · 2026</span><span>Roll {p.roll}</span></div>
       <div className="bg">
         <div className="tl span2" style={tile(0)}>
-          <div className="display nm" style={{ fontSize: nameSize(p.name, 290, 58) }}>{p.name}</div>
+          <FitText className="display nm" size="58px" lines={1}>{p.name}</FitText>
           <div className="label" style={{ marginTop: 8, opacity: 0.85 }}>{p.archetype.title}</div>
         </div>
         <div className="tl" style={tile(1)}><span className="label">Messages</span><b>{fmt(p.messages)}</b><small>#{p.rank} of {p.of}</small></div>
@@ -93,7 +92,7 @@ function Headline({ p, f, t }: CardProps) {
         <div className="row label"><span>2026 edition</span><span>Roll {p.roll}</span></div>
       </div>
       <div className="label kick" style={{ color: t.accent }}>{a ? `${placeText(a.place)} · ${a.title}` : p.archetype.title}</div>
-      <div className="display nm" style={{ fontSize: nameSize(p.name, 312, sq ? 64 : 84) }}>{p.name}</div>
+      <FitText className="display nm" size={sq ? "64px" : "84px"}>{p.name}</FitText>
       <div className="deck">{p.archetype.line}</div>
       {!sq && q && <div className="pq" style={{ borderColor: t.accent }}>“{q.length > 110 ? q.slice(0, 110).replace(/\s+\S*$/, "") + "…" : q}”</div>}
       {!sq && (

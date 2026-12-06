@@ -266,7 +266,7 @@ img, video { display: block; max-width: 100%; }
 .cv { position: absolute; inset: 0; overflow: hidden; display: flex; flex-direction: column; padding: 26px; font-family: var(--text); }
 .cv .row { display: flex; justify-content: space-between; gap: 10px; align-items: center; font-size: 10.5px; }
 .cv .grow { flex: 1; }
-.cv .nm { line-height: 0.9; overflow-wrap: anywhere; }
+.cv .nm { line-height: 0.9; }
 .cv .deco { position: absolute; width: 96px; height: 96px; border-radius: 22px; box-shadow: 6px 6px 0 #0b0b0b; }
 .cv.poster .stk { align-self: flex-start; margin-top: 14px; padding: 8px 12px; border-radius: 10px; rotate: -3deg; font-size: 11px; position: relative; }
 .cv.poster .sub { margin-top: 16px; font-weight: 600; font-size: 15px; line-height: 1.35; max-width: 230px; position: relative; }
@@ -390,3 +390,5 @@ img, video { display: block; max-width: 100%; }
 .sin { animation: sin .42s var(--ease) both; }
 @keyframes sin { from { opacity: 0; transform: translateY(14px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) { .sin { animation: none; } }
+.avatar.gicon { width: 128px; height: 128px; object-fit: cover; padding: 0; }
+.fitname { overflow-wrap: normal; word-break: keep-all; hyphens: none; }

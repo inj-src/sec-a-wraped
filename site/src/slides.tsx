@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Award, Msg, Person, Site } from "./data";
 import { MONTHS, MONTHS_LONG, fmt, monthSeries, parseRoll } from "./data";
-import { Arrow, Avatar, Bubble, CountUp, Lightbox, MediaView, R, SysLine, Tile, useReveal } from "./ui";
+import { Arrow, Avatar, Bubble, FitText, CountUp, Lightbox, MediaView, R, SysLine, Tile, useReveal } from "./ui";
 import { CardStudio } from "./Card";
 
 export type Ctx = {
@@ -25,7 +25,7 @@ const NORMAL = 12000;
 function Intro({ s }: { s: Site }) {
   return (
     <>
-      <div className="avatar display t" style={{ background: C.ink, color: C.green }}>SA</div>
+      <img className="avatar gicon t" src="media/group_icon.jpg" alt={`${s.group_name} group photo`} />
       <div style={{ marginTop: 44 }}>
         <div className="display h t" style={{ fontSize: "17cqw", animationDelay: "120ms" }}>Hey,<br />SEC A.</div>
         <div className="body t" style={{ fontSize: "6.4cqw", marginTop: 16, animationDelay: "260ms" }}>
@@ -397,7 +397,7 @@ function AwardSlide({ a, n, total, bg, c }: { a: Award; n: number; total: number
           <div key={place} className={`pcol p${place}`}>
             {r && (
               <R i={i} className="who">
-                <div className="display nm" style={{ fontSize: `${Math.min(place === 1 ? 9.2 : 6.6, (place === 1 ? 30 : 25) / (Math.max(...r.name.split(" ").map((w) => w.length)) * 0.74))}cqw` }}>{r.name}</div>
+                <FitText className="display nm" size={place === 1 ? "9.2cqw" : "6.6cqw"}>{r.name}</FitText>
                 <div className="label val">{unitText(a, r.value)}</div>
               </R>
             )}
@@ -448,7 +448,7 @@ function PIntro({ p }: { p: Person }) {
   return (
     <>
       <div className="avatar display t" style={{ background: C.ink, color: C.lime, fontSize: 48 }}>{p.roll.slice(-2)}</div>
-      <div className="display t" style={{ fontSize: "15cqw", marginTop: 40, animationDelay: "120ms" }}>Hey,<br />{p.name}.</div>
+      <div className="display t" style={{ fontSize: "15cqw", marginTop: 40, animationDelay: "120ms" }}>Hey,<FitText size="15cqw">{p.name}.</FitText></div>
       <div className={on ? "on" : ""}>
         <R className="body h2" style={{ marginTop: 16 }}>
           {p.messages ? `You sent ${fmt(p.messages)} messages on ${p.active_days} different days. That's #${p.rank} of ${p.of} in SEC A.` : "You didn't send a single message. But you were there all year."}

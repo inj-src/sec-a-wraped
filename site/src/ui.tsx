@@ -1,8 +1,58 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Media, Msg } from "./data";
 import { AVATARS, fmt } from "./data";
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * A name that shrinks until no word breaks: the widest word fits on one line and the whole
+ * thing takes at most `lines` lines. `size` is the largest size (any CSS length, e.g. "88px"
+ * or "15cqw"); leave it out to start from the stylesheet's size. Measures the real text, so it
+ * holds for wide capitals ("NEON") that a character-count guess gets wrong.
+ */
+export function FitText({ children, size, lines = 2, min = 10, className = "", style }: {
+  children: ReactNode; size?: string; lines?: number; min?: number; className?: string; style?: CSSProperties;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let lastW = -1;
+    // Count the text's lines, not the box's height: some layouts stretch the box, and glyphs are
+    // taller than a tight line-height. Each line gives its own rect; new line = a clearly lower top.
+    const range = document.createRange();
+    const fits = () => {
+      if (el.scrollWidth > el.clientWidth + 1) return false; // a word sticks out
+      range.selectNodeContents(el);
+      const rects = [...range.getClientRects()].filter((r) => r.width > 0).sort((a, b) => a.top - b.top);
+      let n = 0, last = -Infinity;
+      for (const r of rects) if (r.top > last + r.height * 0.5) { n++; last = r.top; }
+      return n <= lines;
+    };
+    const fit = () => {
+      lastW = el.clientWidth;
+      el.style.fontSize = size ?? "";
+      const max = parseFloat(getComputedStyle(el).fontSize);
+      el.style.fontSize = `${max}px`;
+      if (fits()) return;
+      let lo = min, hi = max;
+      while (hi - lo > 0.5) {
+        const mid = (lo + hi) / 2;
+        el.style.fontSize = `${mid}px`;
+        if (fits()) lo = mid; else hi = mid;
+      }
+      el.style.fontSize = `${lo}px`;
+    };
+    fit();
+    let alive = true;
+    document.fonts?.ready.then(() => alive && fit());
+    // Refit when the box gets wider or narrower (rotation, the story frame resizing); ignore our own height changes.
+    const ro = new ResizeObserver(() => { if (el.clientWidth !== lastW) fit(); });
+    ro.observe(el);
+    return () => { alive = false; ro.disconnect(); };
+  }, [children, size, lines, min]);
+  return <div ref={ref} className={`fitname ${className}`} style={style}>{children}</div>;
+}
 
 /** Two-phase slides: a teaser line first, then the reveal (git-wrapped waits ~1.6 s). */
 export function useReveal(delay = 1600) {

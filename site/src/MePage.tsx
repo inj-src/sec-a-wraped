@@ -3,7 +3,7 @@ import type { Site } from "./data";
 import { MONTHS, MONTHS_LONG, fmt, hourLabel, speedLabel } from "./data";
 import { CardStudio } from "./Card";
 import { Logo } from "./Landing";
-import { Arrow, Bubble } from "./ui";
+import { Arrow, Bubble, FitText } from "./ui";
 
 /** "See more": the full personal stats (Gemini #46 long form + #47 twin and opposite). */
 export function MePage({ site, roll }: { site: Site; roll: string }) {
@@ -36,7 +36,7 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
         <section className="me-hero">
           <div>
             <div className="label">Roll {p.roll}{p.cr ? " · CR" : ""}</div>
-            <h1 className="display">{p.name}</h1>
+            <h1 className="display"><FitText>{p.name}</FitText></h1>
             <div className="badge" style={{ display: "inline-block", background: "var(--ink)", color: "var(--lime)", borderColor: "var(--ink)", rotate: "-2deg" }}>{p.archetype.title} · {p.archetype.bangla}</div>
             <p style={{ fontSize: 19, lineHeight: 1.5, maxWidth: 34 + "em", marginTop: 18 }}>{p.archetype.line}</p>
             {p.awards.length > 0 && (
