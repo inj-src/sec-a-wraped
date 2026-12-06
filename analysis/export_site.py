@@ -219,12 +219,11 @@ EXCLUDE_HELPER = {"2303026", "2303057"}  # Brinto, Raja (CRs) left out at the ad
 AWARDS = [  # (source, key, title, line, unit)
     ("stat", "yapper", "Chief Yapper", "Sent the most messages in the chat all year.", "messages"),
     ("stat", "reply_guy", "Reply Guy", "Hit the reply button more than anyone else.", "replies"),
-    ("stat", "everyone_pinger", "@everyone Abuser", "Pinged the whole section more times than anyone.", "pings"),
     ("stat", "laugh_factory", "Class Clown", "Collected the most 😆 reactions all year.", "laughs"),
     ("label", "larper", "Top Larper", "Made the boldest claims with the least evidence.", "larp points"),
     ("label", "helper", "Top Helper", "Answered the most questions and shared the useful stuff.", "help points"),
     ("label", "help_seeker", "Bhai Ektu Jodi", "Asked the chat for help more than anyone else.", "asks"),
-    # Professional Reactor and Lightning Reactor removed at the admin's request
+    # @everyone Abuser, Professional Reactor and Lightning Reactor removed at the admin's request
     ("stat", "silent_supporter", "Silent Supporter", "Barely typed a word, still reacted to everything.", "reactions per message"),
     ("label", "complainer", "Professional Complainer", "Filed the most complaints and rants all year.", "complaints"),
     ("label", "exam_panic", "Exam Panic Button", "Led the section in CT, lab and routine panic.", "panics"),
