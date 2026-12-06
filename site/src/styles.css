@@ -218,7 +218,6 @@ img, video { display: block; max-width: 100%; }
 @media (max-height: 820px) { .wavebox { -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); } }
 
 /* ---------- story extras ---------- */
-.pill.round { width: 32px; height: 32px; padding: 0; justify-content: center; text-decoration: none; }
 .navbtn svg { margin: auto; }
 
 /* award podium: 2nd · 1st · 3rd */

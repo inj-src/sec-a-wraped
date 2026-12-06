@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import type { Site } from "./data";
 import { seenRoll } from "./data";
 import { buildSlides, type Ctx } from "./slides";
-import { Arrow, CloseIcon, SlideIntercept } from "./ui";
+import { Arrow, SlideIntercept } from "./ui";
 
 const NEXT_AFTER = 3500;
 
@@ -263,7 +263,7 @@ export function Story({ site, initialRoll, initialSlide }: { site: Site; initial
           ))}
         </div>
         <div className="topbar" style={{ color: fg }}>
-          <a href="#/" className="brand label" style={{ color: fg, textDecoration: "none" }} data-no-nav><Arrow dir="left" size={14} />SEC A Wrapped</a>
+          <a href="#/" className="brand label" style={{ color: fg, textDecoration: "none" }} title="Home" data-no-nav><Arrow dir="left" size={14} />SEC A Wrapped</a>
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
             {isFinite(slide.duration) ? (
               <button className="pill label" onClick={() => setUserPaused((p) => !p)} aria-pressed={userPaused} data-no-nav>
@@ -272,7 +272,6 @@ export function Story({ site, initialRoll, initialSlide }: { site: Site; initial
             ) : (
               <span className="pill label" style={{ opacity: 0.8 }}>{idx + 1}/{slides.length}</span>
             )}
-            <a href="#/" className="pill round" aria-label="Close the story and go home" title="Home" data-no-nav style={{ color: fg }}><CloseIcon /></a>
           </div>
         </div>
       </div>
