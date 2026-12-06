@@ -34,10 +34,12 @@ const placeText = (n: number) => ["1st", "2nd", "3rd"][n - 1] ?? `${n}th`;
 function Poster({ p, f, t }: CardProps) {
   const sq = f.id === "square";
   const aw = p.awards.filter((a) => a.place === 1).slice(0, 2);
+  // Two #1 awards can wrap to two rows and push the stats up: lift the tiles to keep them off the rule.
+  const lift = !sq && aw.length > 1 ? 40 : 0;
   return (
     <div className={`cv poster ${f.id}`} style={{ background: t.bg, color: t.fg }}>
-      <i className="deco" style={{ background: t.tiles[0], right: -34, top: sq ? 130 : 210, rotate: "-10deg" }} />
-      <i className="deco" style={{ background: t.tiles[1], right: 40, top: sq ? 196 : 300, width: 54, height: 54, rotate: "12deg" }} />
+      <i className="deco" style={{ background: t.tiles[0], right: -34, top: sq ? 130 : 210 - lift, rotate: "-10deg" }} />
+      <i className="deco" style={{ background: t.tiles[1], right: 40, top: sq ? 196 : 300 - lift, width: 54, height: 54, rotate: "12deg" }} />
       <div className="row label"><span>SEC A Wrapped · 2026</span><span>#{p.roll.slice(-2)}</span></div>
       <FitText className="display nm" size={sq ? "70px" : "88px"} style={{ marginTop: sq ? 18 : 34 }}>{p.name}</FitText>
       <div className="stk label" style={{ background: INK, color: t.accent }}>{p.archetype.title}</div>
@@ -69,18 +71,18 @@ function Bento({ p, f, t }: CardProps) {
           <div className="label" style={{ marginTop: 8, opacity: 0.85 }}>{p.archetype.title}</div>
         </div>
         <div className="tl" style={tile(1)}><span className="label">Messages</span><b>{fmt(p.messages)}</b><small>{rankLine(p)}</small></div>
-        <div className="tl emo" style={tile(2)}><span className="label">Signature</span><b>{p.signature?.emoji ?? "·"}</b></div>
+        <div className="tl emo" style={tile(2)}><span className="label">Signature</span><b>{p.signature?.emoji ?? "—"}</b></div>
         <div className="tl" style={tile(3)}><span className="label">Active days</span><b>{p.active_days}</b><small>{p.peak_hour === null ? "quiet year" : `peak ${hourLabel(p.peak_hour)}`}</small></div>
         <div className="tl" style={tile(4)}><span className="label">Reactions</span><b>{fmt(p.reactions_received)}</b><small>received</small></div>
         {!sq && (
           <>
             <div className="tl span2 duo" style={tile(5)}>
-              <div><span className="label">#1 fan</span><b>{p.fan?.name ?? "·"}</b></div>
-              <div><span className="label">Chat bestie</span><b>{p.bestie?.name ?? "·"}</b></div>
+              <div><span className="label">#1 fan</span><b>{p.fan?.name ?? "—"}</b></div>
+              <div><span className="label">Chat bestie</span><b>{p.bestie?.name ?? "—"}</b></div>
             </div>
             <div className="tl span2" style={tile(0)}>
               <span className="label">{a ? `${placeText(a.place)} place` : "Best month"}</span>
-              <b style={{ fontSize: 26 }}>{a ? a.title : p.best_month ? MONTHS_LONG[p.best_month - 1] : "·"}</b>
+              <b style={{ fontSize: 26 }}>{a ? a.title : p.best_month ? MONTHS_LONG[p.best_month - 1] : "—"}</b>
             </div>
           </>
         )}

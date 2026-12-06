@@ -45,7 +45,7 @@
 
 /* ---------- ruled rows (label, big value, small note) ---------- */
 .me-rows { display: grid; }
-.me-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 2px 16px; padding: 14px 0 16px; border-top: 2px solid var(--rule); min-width: 0; }
+.me-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; align-content: start; gap: 2px 16px; padding: 14px 0 16px; border-top: 2px solid var(--rule); min-width: 0; }
 .me-row .k { grid-column: 1 / -1; opacity: 0.92; }
 .me-row .v { font-family: var(--display); font-weight: 900; font-stretch: 125%; font-variation-settings: "wdth" 125; letter-spacing: -0.04em; line-height: 1; font-size: clamp(30px, 8.5vw, 44px); min-width: 0; overflow-wrap: anywhere; }
 .me-row .s { text-wrap: pretty; font-size: 14px; line-height: 1.3; text-align: right; justify-self: end; max-width: 20ch; padding-bottom: 3px; }
@@ -57,8 +57,12 @@
 .me-page .who.mate svg { opacity: 0.55; transition: translate 0.2s var(--ease), opacity 0.2s; }
 .me-page .who.mate:hover .nm { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
 .me-page .who.mate:hover svg { opacity: 1; translate: 3px 0; }
-.me-page .who.mate:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 8px; }
+.me-page :is(a, button):focus-visible { outline: 2.5px solid currentColor; outline-offset: 3px; }
+.me-page :is(.me-top, .t-ink) :is(a, button):focus-visible { outline-color: var(--lime); }
+.me-page .who.mate:focus-visible { outline-width: 3px; outline-offset: 4px; border-radius: 8px; }
 .me-rows .me-row:last-child { border-bottom: 2px solid var(--rule); }
+/* Fan and bestie are the supporting cast: their names sit a step below the twin's. */
+.me-row .v .who .nm { font-size: clamp(20px, 5.6vw, 28px); }
 /* Two columns of rows only when the column itself is wide enough, not the screen. */
 @container (min-width: 560px) {
   .me-rows.two { grid-template-columns: 1fr 1fr; column-gap: 32px; }
@@ -107,7 +111,8 @@
 .me-page .me-card .studio:not(.compact) .fit { height: min(640px, calc((100vw - 32px) * 16 / 9), calc(100svh - var(--mtop) - 236px)); min-height: 300px; }
 /* Short phones: a readable card beats Save sitting above the fold. */
 @media (max-height: 700px) and (max-width: 899px) { .me-page .me-card .studio:not(.compact) .fit { height: min(420px, calc((100vw - 32px) * 16 / 9)); } }
-@media (max-width: 420px) { .me-page .me-card .swatches .tname { display: none; } }
+.me-page .me-card .swatches .tname { margin-right: 8px; }
+@media (max-width: 439px) { .me-page .me-card .swatches .tname { display: none; } }
 .me-tile { display: none; position: absolute; width: 120px; height: 120px; border-radius: 26px; pointer-events: none; }
 .me-tile.a { background: var(--pink); right: -38px; top: 70px; rotate: -12deg; }
 .me-tile.b { background: var(--cobalt); right: 46px; top: 168px; width: 56px; height: 56px; border-radius: 16px; rotate: 14deg; }
@@ -117,7 +122,8 @@
   .me-hero-in { width: 100%; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 72px; align-items: center; }
   .me-sig { width: min(100%, 340px); margin: 0 auto; }
   .me-hero-side.with-sig { display: grid; gap: 36px; }
-  .me-hero-side.with-sig .me-sig { width: min(100%, 230px); margin: 0 auto; }
+  .me-hero-side.with-sig .me-sig { width: min(100%, 200px); margin: 0 auto; padding: 14px; gap: 6px; }
+  .me-hero-side.with-sig .me-sig .emo { font-size: 92px; }
 
 }
 

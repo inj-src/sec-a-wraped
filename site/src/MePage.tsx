@@ -125,28 +125,44 @@ function resolveMate(site: Site, me: Person, name: string, field?: "twin" | "bes
 }
 
 const scrollKey = (roll: string) => `me-scroll:${roll}`;
+// The saved position is only for coming Back to a page. Back fires popstate just before the hash
+// route re-renders, so a page mounting right after one is a Back; anything else starts at the top.
+let poppedAt = 0;
+if (typeof window !== "undefined") window.addEventListener("popstate", () => { poppedAt = performance.now(); });
 
 /**
  * Twin / opposite names sit in half a column with an arrow after them. Size each name so its
- * longest word fits that column (container units), measured in rough glyph widths for Archivo
- * Black at wdth 125: capitals are wider than lowercase. No measuring loop, so no reflow churn.
+ * longest word fits that column (container units). Glyph advances measured from the display face
+ * at wdth 125 with the name's letter-spacing, grouped and rounded up a little. No measuring loop,
+ * so no reflow churn. The 26px leaves room for the arrow and its gap.
  */
-function nameSize(name: string, max = 28) {
-  const word = name.split(/\s+/).reduce((a, b) => (b.length > a.length ? b : a), "");
-  const em = [...word].reduce((a, c) => a + (/[A-Z]/.test(c) ? 0.86 : /[mw]/.test(c) ? 0.92 : 0.68), 0);
-  return `min(${max}px, calc((100cqw - 24px) / ${Math.max(em, 1).toFixed(2)}))`;
+const glyphEm = (c: string) => (/[ijlI]/.test(c) ? 0.36 : /[frt]/.test(c) ? 0.51 : /[mwMW]/.test(c) ? 1.19 : /[A-Z]/.test(c) ? 0.97 : 0.79);
+function nameSize(name: string, max = 48) {
+  const em = Math.max(...name.split(/\s+/).map((w) => [...w].reduce((a, c) => a + glyphEm(c), 0)));
+  return `min(${max}px, calc((100cqw - 26px) / ${Math.max(em, 1).toFixed(2)}))`;
 }
 
 export function MePage({ site, roll }: { site: Site; roll: string }) {
   const p = site.people[roll];
   const h1 = useRef<HTMLHeadingElement>(null);
   // The page is keyed by roll (App.tsx), so this runs once per classmate: back to where you were
-  // if you left this page through a people link, otherwise the top. Focus goes to the name.
+  // when you come Back after leaving through a people link, otherwise the top. Focus goes to the name.
   useEffect(() => {
     let y = 0;
-    try { y = Number(sessionStorage.getItem(scrollKey(roll))) || 0; sessionStorage.removeItem(scrollKey(roll)); } catch { /* storage blocked */ }
-    window.scrollTo(0, y);
+    try {
+      const back = performance.now() - poppedAt < 1000;
+      if (back) y = Number(sessionStorage.getItem(scrollKey(roll))) || 0;
+      sessionStorage.removeItem(scrollKey(roll));
+    } catch { /* storage blocked */ }
+    // The page may still be growing on the first frames (charts, the card), so keep trying briefly.
+    let raf = 0, tries = 0;
+    const go = () => {
+      window.scrollTo(0, y);
+      if (y && Math.abs(window.scrollY - y) > 2 && ++tries < 40) raf = requestAnimationFrame(go);
+    };
+    go();
     h1.current?.focus({ preventScroll: true });
+    return () => cancelAnimationFrame(raf);
   }, [roll]);
   const sections = useRef<(HTMLElement | null)[]>([]);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -190,6 +206,9 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
   const vibes: [string, number][] = [["Funny", p.vibe.funny], ["Helpful", p.vibe.helpful], ["Savage", p.vibe.savage], ["Wholesome", p.vibe.wholesome]];
   const noVibe = silent || vibes.every((v) => v[1] === 0);
   const topVibe = vibes.reduce((a, b) => (b[1] > a[1] ? b : a));
+  const tied = vibes.filter((v) => v[1] === topVibe[1]).map((v) => v[0].toLowerCase());
+  const vibeTitle = tied.length > 2 ? "A bit of everything." : tied.length === 2 ? `${tied[0][0].toUpperCase()}${tied[0].slice(1)} and ${tied[1]}.` : `Mostly ${tied[0]}.`;
+  const nobody = !p.twin && !p.opposite && !p.fan && !p.bestie;
   const awards = [...p.awards].sort((a, b) => a.place - b.place).map((a) => {
     const full = site.awards.find((x) => x.title === a.title);
     const row = full?.rows.find((r) => r.pid === p.pid);
@@ -197,15 +216,19 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
   });
   const st = p.stealth;
   const skyMax = Math.max(1, skyline[0] ?? 1);
-  const pinAt = (p.rank - 0.5) / p.of;
+  // A silent roll is tied with everyone else on zero: light up that whole group, pin its middle.
+  const zeroFrom = silent ? skyline.slice(0, p.of).findIndex((v) => v === 0) : -1;
+  const zeros = silent ? p.of - zeroFrom : 0;
+  const isMe = (i: number) => (silent ? i >= zeroFrom : i === p.rank - 1);
+  const pinAt = silent ? (zeroFrom + zeros / 2) / p.of : (p.rank - 0.5) / p.of;
   const barH = (v: number) => Math.max(2, Math.sqrt(v / skyMax) * 100);
 
   const titles = {
     numbers: silent ? "Not one message. Legend." : <>#{p.rank} loudest of {p.of}.</>,
     when: silent ? "Silent all year." : p.best_month ? <>{MONTHS_LONG[p.best_month - 1]} was your month.</> : "Quiet, all year round.",
-    vibe: silent ? "No messages, no vibe." : noVibe ? "Too quiet to read." : <>Mostly {topVibe[0].toLowerCase()}.</>,
+    vibe: silent ? "No messages, no vibe." : noVibe ? "Too quiet to read." : vibeTitle,
     hid: st.unsent > 0 ? <>{st.unsent} unsent. We noticed.</> : st.edited > 0 ? <>{st.edited} edited. Second thoughts.</> : "Nothing to hide.",
-    people: p.twin ? <>Your chat twin is {p.twin.name}.</> : p.fan ? <>{p.fan.name} was your #1 fan.</> : "Who was around.",
+    people: p.twin ? <>Your chat twin is {p.twin.name}.</> : p.fan ? <>{p.fan.name} was your #1 fan.</> : nobody ? "Flying solo." : "Who was around.",
   };
 
   /** A classmate: photo + name, linking to their own See more page when we can find them. */
@@ -304,13 +327,13 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
             </motion.div>
             <motion.div className="me-sky" role="img" aria-label={silent ? "Everyone's message count, loudest first. You haven't sent one yet." : `Everyone's message count, loudest first. You are ${rankLine(p)}.`} {...chart}>
               {skyline.slice(0, p.of).map((v, i) => (
-                <motion.i key={i} custom={i * 0.25} variants={growY} className={i === p.rank - 1 ? "me" : ""}
+                <motion.i key={i} custom={i * 0.25} variants={growY} className={isMe(i) ? "me" : ""}
                   style={{ height: `${barH(v)}%` }} />
               ))}
               {/* The pin stands on your own bar: a stem down to its top, the label just above. */}
               <motion.span className="me-pin label" variants={fadeN} custom={p.of * 0.25}
                 style={{ left: `${pinAt * 100}%`, bottom: `max(6px, ${barH(p.messages)}%)` }}>
-                <b style={{ translate: pinAt < 0.08 ? "-1px 0" : pinAt > 0.92 ? "calc(-100% - 1px) 0" : "-50% 0" }}>You</b>
+                <b style={{ translate: pinAt < 0.08 ? "-1px 0" : pinAt > 0.92 ? "calc(-100% - 1px) 0" : "-50% 0" }}>{zeros > 1 ? `You +${zeros - 1}` : "You"}</b>
               </motion.span>
             </motion.div>
             <div className="me-rows two">
@@ -404,32 +427,38 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
 
           {/* 06 · People: twin versus opposite, then fan and bestie. */}
           <Band ch={chapters[5]} n={6} total={total} tone="paper" kicker="Who was around" title={titles.people} refCb={reg(5)}>
-            <motion.div className="me-vs" {...rise}>
-              <div className="side twin">
-                <div className="label">Chat twin</div>
-                {p.twin ? (
-                  <>
-                    <Mate name={p.twin.name} field="twin" fit />
-                    <div className="display pct">{p.twin.match}%</div>
-                    <div className="s">same rhythm and emojis</div>
-                  </>
-                ) : <div className="s">needs 30+ messages</div>}
-              </div>
-              <div className="side opp">
-                <div className="label">Total opposite</div>
-                {p.opposite ? (
-                  <>
-                    <Mate name={p.opposite.name} field="opposite" fit />
-                    <div className="display pct">{p.opposite.match}%</div>
-                    <div className="s">only this alike</div>
-                  </>
-                ) : <div className="s">needs 30+ messages</div>}
-              </div>
-            </motion.div>
-            <div className="me-rows">
-              <Row stack k="#1 fan" v={p.fan ? <Mate name={p.fan.name} size={36} /> : "Nobody yet"} s={p.fan ? `${plural(p.fan.count, "reaction")} on your messages` : "no reactions on your messages"} />
-              <Row stack k="Chat bestie" v={p.bestie ? <Mate name={p.bestie.name} field="bestie" size={36} /> : "Nobody yet"} s={p.bestie ? `${plural(p.bestie.to, "reply", "replies")} from you, ${fmt(p.bestie.from)} back` : "no back-and-forth yet"} />
-            </div>
+            {nobody ? (
+              <motion.p className="me-empty" {...rise}>No messages, no matches. Twin, fan, bestie: all still up for grabs.</motion.p>
+            ) : (
+              <>
+                <motion.div className="me-vs" {...rise}>
+                  <div className="side twin">
+                    <div className="label">Chat twin</div>
+                    {p.twin ? (
+                      <>
+                        <Mate name={p.twin.name} field="twin" fit />
+                        <div className="display pct">{p.twin.match}%</div>
+                        <div className="s">same rhythm and emojis</div>
+                      </>
+                    ) : <div className="s">needs 30+ messages</div>}
+                  </div>
+                  <div className="side opp">
+                    <div className="label">Total opposite</div>
+                    {p.opposite ? (
+                      <>
+                        <Mate name={p.opposite.name} field="opposite" fit />
+                        <div className="display pct">{p.opposite.match}%</div>
+                        <div className="s">only this alike</div>
+                      </>
+                    ) : <div className="s">needs 30+ messages</div>}
+                  </div>
+                </motion.div>
+                <div className="me-rows">
+                  <Row stack k="#1 fan" v={p.fan ? <Mate name={p.fan.name} size={36} /> : "Nobody yet"} s={p.fan ? `${plural(p.fan.count, "reaction")} on your messages` : "no reactions on your messages"} />
+                  <Row stack k="Chat bestie" v={p.bestie ? <Mate name={p.bestie.name} field="bestie" size={36} /> : "Nobody yet"} s={p.bestie ? `${plural(p.bestie.to, "reply", "replies")} from you, ${fmt(p.bestie.from)} back` : "no back-and-forth yet"} />
+                </div>
+              </>
+            )}
           </Band>
 
           {/* 07 · Bangers: the messages themselves, as chat, ranked. */}

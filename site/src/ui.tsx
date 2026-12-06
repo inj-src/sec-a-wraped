@@ -194,7 +194,7 @@ export function Bubble({ m, clamp, showMedia = true, hideWho, masked, time = tru
           {m.reply ? (
             <>
               <div className="mhead"><ReplyIcon />{hideWho ? "Replied to" : `${who} replied to`} {m.reply.who}</div>
-              <div className="mquote">{m.reply.text}</div>
+              <div className="mquote"><span className="mquote-in">{m.reply.text}</span></div>
             </>
           ) : !hideWho && <div className="mhead">{who}</div>}
           {/* Like Messenger: the text and the attachment are separate bubbles; the reactions sit on the last one. */}
