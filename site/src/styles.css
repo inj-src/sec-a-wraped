@@ -409,8 +409,13 @@ img, video { display: block; max-width: 100%; }
 .av.masked { background: rgba(255, 255, 255, 0.55); color: #0b0b0b; font-size: 14px; }
 
 /* routine saga: the graveyard */
-.grave { display: grid; grid-template-columns: repeat(5, 1fr); gap: 22px 10px; padding: 0 4px 8px; }
-.grave .stone { position: relative; aspect-ratio: 4 / 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+/* One row in a fixed-height strip: the stones (58 px + 14 px after each, see STONE_W in slides.tsx) sit
+   on their dirt mounds with room for the tilt; nothing spills outside the strip. If they don't fit,
+   a second copy follows and the row loops leftwards, faded at both edges. */
+.grave { flex: none; height: 104px; overflow: hidden; margin: 0 -24px; padding: 14px 24px 0; }
+.grave-row { display: flex; width: max-content; }
+.grave-copy { display: flex; }
+.grave .stone { flex: none; width: 58px; margin-right: 14px; position: relative; aspect-ratio: 4 / 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
   background: linear-gradient(#5b5b62, #3d3d44); color: #d9d9de; border-radius: 48% 48% 6px 6px / 38% 38% 6px 6px;
   box-shadow: inset 0 2px 0 rgba(255,255,255,.18), inset 0 -4px 0 rgba(0,0,0,.25); font-family: var(--mono); text-transform: uppercase; transform-origin: 50% 100%; }
 .grave .stone::after { content: ""; position: absolute; left: -9px; right: -9px; bottom: -7px; height: 12px; border-radius: 50%; background: #3b2f24; z-index: -1; }
@@ -422,6 +427,10 @@ img, video { display: block; max-width: 100%; }
 .grave .stone.alive::after { display: none; }
 .grave.on .stone { animation: rise-grave .7s var(--ease) both; animation-delay: calc(var(--i, 0) * 70ms); }
 @keyframes rise-grave { from { opacity: 0; transform: translateY(40%) scaleY(.6); } to { opacity: 1; transform: none; } }
+.grave.loop { -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
+.grave.on.loop .grave-row { animation: grave-scroll calc(var(--n) * 2.6s) linear 1.4s infinite; }
+@keyframes grave-scroll { to { transform: translateX(-50%); } }
+.grave.scroll { overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
 .rstream { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; margin-top: 14px; padding-top: 28px; -webkit-mask-image: linear-gradient(transparent, #000 56px); mask-image: linear-gradient(transparent, #000 56px); }
 .rstream .chain { flex: none; gap: 8px; padding-bottom: 6px; }
 .sin { animation: sin .42s var(--ease) both; transform-origin: 0 100%; }

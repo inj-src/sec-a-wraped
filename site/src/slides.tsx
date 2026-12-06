@@ -280,20 +280,46 @@ function RoutineCount({ s }: { s: Site }) {
       </div>
       <div className="grow" />
       {/* the routine graveyard: every old version gets a tombstone with how long it lived */}
-      <div className={`grave ${on ? "on" : ""}`} role="img"
-        aria-label={`Routine graveyard: ${r.versions.length - 1} dead versions, v${r.versions.length} still alive`}>
-        {r.versions.map((d, i) => {
-          const last = i === r.versions.length - 1;
-          const end = last ? null : r.versions[i + 1];
-          const days = end ? Math.round((+new Date(end) - +new Date(d)) / 864e5) : 0;
-          return (
-            <R i={6 + i} key={d} className={`stone${last ? " alive" : ""}`} style={{ rotate: `${[-4, 3, -2, 5, -3, 2, -5, 4, -1][i % 9]}deg` }}>
-              {last ? <><b>v{i + 1}</b><span>alive</span><span>for now</span></> : <><i>RIP</i><b>v{i + 1}</b><span>{days}d</span></>}
-            </R>
-          );
-        })}
-      </div>
+      <Graveyard versions={r.versions} on={on} />
     </>
+  );
+}
+
+// Each stone is STONE_W wide with STONE_GAP after it (kept in step with .grave .stone in styles.css).
+const STONE_W = 58, STONE_GAP = 14;
+
+/** One row of tombstones in a fixed-height strip. When they don't fit the width, the row is doubled
+ *  and scrolls past in a slow loop (a scrollable row instead, for reduced motion). */
+function Graveyard({ versions, on }: { versions: string[]; on: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [loop, setLoop] = useState(false);
+  const still = typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setLoop(versions.length * (STONE_W + STONE_GAP) > el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [versions.length]);
+  const stones = (copy: number) => versions.map((d, i) => {
+    const last = i === versions.length - 1;
+    const end = last ? null : versions[i + 1];
+    const days = end ? Math.round((+new Date(end) - +new Date(d)) / 864e5) : 0;
+    const cls = `stone${last ? " alive" : ""}`;
+    const style = { rotate: `${[-4, 3, -2, 5, -3, 2, -5, 4, -1][i % 9]}deg` };
+    const face = last ? <><b>v{i + 1}</b><span>alive</span><span>for now</span></> : <><i>RIP</i><b>v{i + 1}</b><span>{days}d</span></>;
+    return copy
+      ? <div key={`c-${d}`} className={cls} style={style}>{face}</div>
+      : <R i={6 + Math.min(i, 6)} key={d} className={cls} style={style}>{face}</R>;
+  });
+  return (
+    <div ref={box} className={`grave${on ? " on" : ""}${loop ? (still ? " scroll" : " loop") : ""}`} role="img" data-no-nav={(loop && still) || undefined}
+      aria-label={`Routine graveyard: ${versions.length - 1} dead versions, v${versions.length} still alive`}>
+      <div className="grave-row" style={{ "--n": versions.length } as CSSProperties}>
+        {stones(0)}
+        {loop && !still && <div className="grave-copy" aria-hidden>{stones(1)}</div>}
+      </div>
+    </div>
   );
 }
 
