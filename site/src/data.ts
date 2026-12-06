@@ -114,6 +114,15 @@ function preloadMedia(s: Site) {
   else setTimeout(start, 600);
 }
 
+/** The roll whose personal slides this browser has reached, so the home page can skip straight to
+ *  that card. Storage can be blocked (private mode, previews), so every access is guarded. */
+const SEEN_KEY = "secaw.roll";
+export const seenRoll = {
+  get(): string | null { try { return localStorage.getItem(SEEN_KEY); } catch { return null; } },
+  set(r: string) { try { localStorage.setItem(SEEN_KEY, r); } catch { /* storage blocked */ } },
+  clear() { try { localStorage.removeItem(SEEN_KEY); } catch { /* storage blocked */ } },
+};
+
 /** "43", "043" and "2303043" all mean roll 2303043. */
 export function parseRoll(input: string): string | null {
   const d = input.replace(/\D/g, "");
