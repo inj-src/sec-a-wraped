@@ -214,7 +214,8 @@ group["top_media"] = [msg(m[0]) for m in media_msgs[:8]]
 
 # images that started conversations (not the most-reacted ones): ranked by replies and by how many
 # messages followed within 15 minutes, then hand-picked (no routines, exam papers or profiles)
-VITAL_MEDIA = ["mid.$gACEpeaNbyYOiDQitUmb28NYEEezI", "mid.$gACEpeaNbyYOiDUpiK2b3AUUrHkK4", "mid.$gACEpeaNbyYOjmIqg6mdZ0VVyQjJG", "mid.$gACEpeaNbyYOmzRPz12gm86oey2FJ", "mid.$gACEpeaNbyYOjPJkiTWdC1PIKHjrr", "mid.$gACEpeaNbyYOlxH9p-WfkzodLHtVE", "mid.$gACEpeaNbyYOiggm2fGcUMRuyeSBd"]
+# the funniest memes of the year, picked by eye from every photo the chat posted (top 6 excluded)
+VITAL_MEDIA = ["mid.$gACEpeaNbyYOiDUpiK2b3AUUrHkK4", "mid.$gACEpeaNbyYOkEJEddmd30vFfwheb", "mid.$gACEpeaNbyYOiDVv9Emb3Bar85WRY", "mid.$gACEpeaNbyYOiDV1ormb3BgY2Y2lu", "mid.$gACEpeaNbyYOl37q2hGfrnVpFM2rN", "mid.$gACEpeaNbyYOnLmc_mGg_SHysFnQu", "mid.$gACEpeaNbyYOmzRPz12gm86oey2FJ", "mid.$gACEpeaNbyYOnPKxJhGhC2b6kA2uh", "mid.$gACEpeaNbyYOjrZYn-WdfFDcWrQE8", "mid.$gACEpeaNbyYOjIkia-mc8QNPpSyT9"]
 reply_count = Counter(m[6] for m in chat if m[6])
 group["vital_media"] = []
 for mid in VITAL_MEDIA:
@@ -224,11 +225,13 @@ for mid in VITAL_MEDIA:
     o["after"] = sum(1 for x in chat if m[8] < x[8] <= m[8] + 15 * 60 * 1000)
     group["vital_media"].append(o)
 
-# Student of the Year wave (Gemini #29): 21 Jul 17:41-18:18
-wave = [m for m in chat if "2026-07-21 17:40" <= loc(m[1]).strftime("%Y-%m-%d %H:%M") <= "2026-07-21 18:18"]
-keep = [m for m in wave if re.search(r"student of the year|congratulations", m[3] or "", re.I) or BUMP.search(m[3] or "")
-        or "ye kya hua" in (m[3] or "")]
-group["wave"] = [msg(m[0]) for m in keep]
+# Student of the Year wave (Gemini #29): 21 Jul 17:41-18:26. The copy-paste wave, then Maisum
+# turns up and finds out with the rest of us. Played as a chat stream; picked by message ID.
+WAVE_STREAM = ["HraeHfhY", "HtzT-orz", "Hx81irQk", "HzLKODew", "Hz-Kr1Vv", "H1NMEjTo", "H315cCXJ",
+               "H5umuIqB", "IMkFzaCz", "IPRoMntE", "I5-4Jozp", "JAYyV8Ib", "JF4zztli", "JF5s2M33",
+               "JG4sIo-U", "JH9QVhgd", "JIRkWNWx", "JIgslH2Y", "JJOyWAme", "JJpZodjR", "JKBoQkLh",
+               "JLnvcLTn", "JMsGNnX8", "JcXSJH-w", "JdB8Xihi", "JgFMt3wM", "Jvy0N1MG", "KPqXFRfR"]
+
 
 # routine saga: the department kept changing the class routine and Aabir redrew it every time.
 # The department site only keeps the latest PDF, so the versions are counted from Aabir's posts.
@@ -260,6 +263,12 @@ for o in hero:
     o.pop("reply", None)
 group["routine"] = {"versions": ROUTINE_VERSIONS, "changes": len(ROUTINE_VERSIONS) - 1,
                     "hero": "2303004", "hero_msgs": hero, "stream": stream}
+wave = []
+for t in WAVE_STREAM:
+    o = msg(by_suffix(t))
+    o.pop("reply", None)
+    wave.append(o)
+group["wave"] = wave
 
 # larp hall of fame: the admin's picks
 LARP_DROP = ("১৩৭ পেজের", "ভাই আর বোনেরা")  # the two January ones, dropped at the admin's request

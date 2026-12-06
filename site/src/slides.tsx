@@ -149,7 +149,7 @@ function useLongPress(onLong: () => void, ms = 450) {
   };
 }
 
-function MediaTile({ m, i, onOpen, foot }: { m: Msg; i: number; onOpen: () => void; foot: ReactNode }) {
+function MediaTile({ m, i, onOpen }: { m: Msg; i: number; onOpen: () => void }) {
   const press = useLongPress(onOpen);
   const x = m.media[0];
   return (
@@ -158,10 +158,22 @@ function MediaTile({ m, i, onOpen, foot }: { m: Msg; i: number; onOpen: () => vo
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } }} {...press}>
         <MediaView m={x} />
         {x.type === "video" && <span className="play" aria-hidden>▶</span>}
-        <span className="cnt">{foot}</span>
       </div>
     </R>
   );
+}
+
+/** Row-first masonry: each post goes to whichever of the two columns is shorter so far. */
+function masonry(list: Msg[]) {
+  const cols: { m: Msg; i: number }[][] = [[], []];
+  const h = [0, 0];
+  list.forEach((m, i) => {
+    const x = m.media[0];
+    const k = h[0] <= h[1] ? 0 : 1;
+    cols[k].push({ m, i });
+    h[k] += (x.w && x.h ? x.h / x.w : 1) + 0.06; // the gap, in column widths
+  });
+  return cols;
 }
 
 function TopMedia({ s, c }: { s: Site; c: Ctx }) {
@@ -177,14 +189,13 @@ function TopMedia({ s, c }: { s: Site; c: Ctx }) {
       <Swap on={on} className="body h2" style={{ marginTop: 10 }} a={"Some posts said it without words…"} b={"The posts that got the most reactions."} />
       <div className={`mscroll ${on ? "on" : ""}`} data-no-nav onPointerDown={() => setReading(true)} onWheel={() => setReading(true)}>
         <div className="mcols">
-          {top.map((m, i) => <MediaTile key={m.id} m={m} i={i} onOpen={() => setOpen(m)} foot={<>♥ {m.n}</>} />)}
-        </div>
-        <div className="label mhead2">Keep scrolling: the posts that set the chat off <span>(💬 = messages in the next 15 min)</span></div>
-        <div className="mcols">
-          {vital.map((m, i) => <MediaTile key={m.id} m={m} i={i + top.length} onOpen={() => setOpen(m)} foot={<>💬 {m.after}</>} />)}
+          {masonry([...top, ...vital]).map((col, k) => (
+            <div key={k} className="mcol">
+              {col.map(({ m, i }) => <MediaTile key={m.id} m={m} i={Math.min(i, 7)} onOpen={() => setOpen(m)} />)}
+            </div>
+          ))}
         </div>
       </div>
-      <div className={`label mhint${on ? " on" : ""}`}>Hold a photo to open it</div>
       {open && <Lightbox m={open} onClose={() => setOpen(null)} />}
     </>
   );
@@ -195,27 +206,25 @@ const minutesBetween = (a: string, b: string) => {
   return Math.max(1, m(b) - m(a));
 };
 
-function Wave({ s }: { s: Site }) {
-  const on = useReveal(1400);
+/** Student of the Year: the copy-paste wave rolls in fast, then Maisum arrives and finds out. */
+const isCopy = (m: Msg) => /student of the year|congratulations/i.test(m.text);
+const isBump = (m: Msg) => / bumped .+message$/.test(m.text);
+const waveGap: Gap = (m) => (isBump(m) ? 380 : isCopy(m) ? 480 : 900);
+export const waveMs = (s: Site) => streamMs(s.group.wave, waveGap);
+
+function Wave({ s, c }: { s: Site; c: Ctx }) {
   const w = s.group.wave;
   const first = w[0];
-  const isCopy = (m: Msg) => /student of the year|congratulations/i.test(m.text);
-  const isBump = (m: Msg) => / bumped .+message$/.test(m.text);
-  const rest = w.filter((m) => m !== first && (isCopy(m) || isBump(m)));
-  const copies = rest.filter(isCopy);
+  const copies = w.filter((m) => m !== first && isCopy(m));
   return (
     <>
-      <div className="label">The copy-paste wave · {first.t.replace(/ 2026.*/, "")}</div>
+      <div className="label">The copy-paste wave · {first.t.replace(/ 2026.*/, "")} · {copies.length + 1} congratulations</div>
       <div className="display" style={{ fontSize: "11cqw", marginTop: 12 }}>Student of the Year.</div>
-      <div className={`wavebox ${on ? "on" : ""}`} style={{ marginTop: 14 }}>
-        <R><Bubble m={first} showMedia={false} /></R>
-        <div className="chain" style={{ marginTop: 6 }}>
-          {rest.map((m, i) => isBump(m)
-            ? <R i={i + 1} key={m.id}><SysLine>{m.who} bumped {first.who}'s message</SysLine></R>
-            : <R i={i + 1} key={m.id}><Bubble m={{ ...m, text: m.text.replace(/@Maisum\(2303007\)\s*/, "@Maisum ") }} compact time={false} showMedia={false} /></R>)}
-        </div>
-      </div>
-      <div className="label" style={{ textAlign: "right", marginTop: 10 }}>{copies.length} congratulations in {minutesBetween(first.t, copies[copies.length - 1]?.t ?? first.t)} minutes</div>
+      <ChatStream list={w} c={c} gap={waveGap}
+        item={(m, i) => isBump(m)
+          ? <SysLine>{m.who} bumped {first.who}'s message</SysLine>
+          : <Bubble m={{ ...m, text: m.text.replace(/@Maisum\(2303007\)\s*/, "@Maisum ") }} compact
+              time={i === 0 || minutesBetween(w[i - 1].t, m.t) >= 2} />} />
     </>
   );
 }
@@ -236,7 +245,6 @@ function WaveEnd({ s }: { s: Site }) {
     </>
   );
 }
-
 
 /* ------------------------------------------------------------- routine ---- */
 
@@ -300,14 +308,16 @@ function RoutineHero({ s }: { s: Site }) {
   );
 }
 
-/** "Aabir, update the routine": the chat's requests arrive one by one and the view keeps scrolling. */
+/**
+ * A chat that plays itself: messages arrive one by one, the list stays pinned to the bottom, and
+ * once it's all in, it becomes scrollable and holds the slide while someone reads.
+ */
 const STREAM_START = 700;
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const streamGap = (m: Msg) => (m.media.length ? 1500 : 650);
-export const routineStreamMs = (s: Site) => s.group.routine.stream.reduce((a, m) => a + streamGap(m), STREAM_START) + 4000;
+type Gap = (m: Msg) => number;
+const streamMs = (list: Msg[], gap: Gap) => list.reduce((a, m) => a + gap(m), STREAM_START) + 4000;
 
-function RoutineStream({ s, c }: { s: Site; c: Ctx }) {
-  const list = s.group.routine.stream;
+function ChatStream({ list, c, gap, item }: { list: Msg[]; c: Ctx; gap: Gap; item: (m: Msg, i: number) => ReactNode }) {
   const [shown, setShown] = useState(() => (reducedMotion() ? list.length : 0));
   const box = useRef<HTMLDivElement>(null);
   // Once everything is in, the list scrolls. Start at the bottom so nothing moves, and hold the
@@ -327,10 +337,10 @@ function RoutineStream({ s, c }: { s: Site; c: Ctx }) {
   const engage = () => { if (done && !reading) setReading(true); };
   useEffect(() => {
     if (shown >= list.length) return;
-    const t = setTimeout(() => setShown((k) => k + 1), shown === 0 ? STREAM_START : streamGap(list[shown - 1]));
+    const t = setTimeout(() => setShown((k) => k + 1), shown === 0 ? STREAM_START : gap(list[shown - 1]));
     return () => clearTimeout(t);
-  }, [shown, list]);
-  // Fetch the meme and the video up front so they don't arrive as an empty box.
+  }, [shown, list, gap]);
+  // Fetch images up front so they don't arrive as an empty box.
   useEffect(() => {
     list.flatMap((m) => m.media).forEach((x) => { if (x.type !== "video") new Image().src = x.src; });
   }, [list]);
@@ -347,18 +357,28 @@ function RoutineStream({ s, c }: { s: Site; c: Ctx }) {
     box.current?.querySelectorAll("video").forEach((v) => { v.loop = true; v.play().catch(() => {}); });
   }, [shown]);
   return (
+    <div className={`rstream${done ? " done" : ""}`} ref={box} aria-live="polite" data-no-nav={done || undefined}
+      onPointerDown={engage} onWheel={engage} onTouchStart={engage}
+      onLoadCapture={() => { const el = box.current; if (done && !reading && el) el.scrollTop = el.scrollHeight; }}>
+      <div className="chain">
+        {list.slice(0, shown).map((m, i) => <div key={m.id} className="sin">{item(m, i)}</div>)}
+      </div>
+    </div>
+  );
+}
+
+/** "Aabir, update the routine": the chat's requests, every time. */
+const routineGap: Gap = (m) => (m.media.length ? 1500 : 650);
+export const routineStreamMs = (s: Site) => streamMs(s.group.routine.stream, routineGap);
+
+function RoutineStream({ s, c }: { s: Site; c: Ctx }) {
+  const list = s.group.routine.stream;
+  return (
     <>
       <div className="label">Aabir, update the routine</div>
       <div className="display" style={{ fontSize: "10cqw", marginTop: 12 }}>The chat, every time.</div>
-      <div className={`rstream${done ? " done" : ""}`} ref={box} aria-live="polite" data-no-nav={done || undefined}
-        onPointerDown={engage} onWheel={engage} onTouchStart={engage}
-        onLoadCapture={() => { const el = box.current; if (done && !reading && el) el.scrollTop = el.scrollHeight; }}>
-        <div className="chain">
-          {list.slice(0, shown).map((m, i) => (
-            <div key={m.id} className="sin"><Bubble m={m} compact time={i === 0 || m.t.slice(0, 6) !== list[i - 1].t.slice(0, 6)} /></div>
-          ))}
-        </div>
-      </div>
+      <ChatStream list={list} c={c} gap={routineGap}
+        item={(m, i) => <Bubble m={m} compact time={i === 0 || m.t.slice(0, 6) !== list[i - 1].t.slice(0, 6)} />} />
     </>
   );
 }
@@ -612,7 +632,7 @@ export function buildSlides(s: Site, person: Person | null): Slide[] {
     { id: "exploded", bg: C.lilac, duration: NORMAL, render: () => <Exploded s={s} /> },
     { id: "owners", bg: C.lime, duration: NORMAL, render: () => <Owners s={s} /> },
     { id: "media", bg: C.ink, duration: 15000, render: (c) => <TopMedia s={s} c={c} /> },
-    { id: "wave", bg: C.pink, duration: NORMAL, render: () => <Wave s={s} /> },
+    { id: "wave", bg: C.pink, duration: waveMs(s), render: (c) => <Wave s={s} c={c} /> },
     { id: "wave-end", bg: C.tangerine, duration: 8000, render: () => <WaveEnd s={s} /> },
     { id: "routine", bg: C.ink, duration: 9000, render: () => <RoutineCount s={s} /> },
     { id: "routine-hero", bg: C.lime, duration: 10000, render: () => <RoutineHero s={s} /> },
