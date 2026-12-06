@@ -262,22 +262,6 @@ function Wave({ s, c }: { s: Site; c: Ctx }) {
   );
 }
 
-function WaveEnd({ s }: { s: Site }) {
-  const on = useReveal();
-  const m = s.group.wave_end;
-  return (
-    <>
-      <Swap on={on} className="body h" style={{ marginTop: 10 }} a={"Everyone was celebrating. One person had no clue…"} b={"Maisum walked in and found out with the rest of us."} />
-      <div className="grow" />
-      <div className={on ? "on" : ""}>
-        {m && <R i={1}><Bubble m={m} showMedia={false} style={{ fontSize: 22 }} /></R>}
-      </div>
-      <div className="grow" />
-      <Tile color={C.lime} style={{ left: -26, bottom: 40, width: 100, height: 100 }} drift />
-    </>
-  );
-}
-
 /* ------------------------------------------------------------- routine ---- */
 
 const shortDate = (d: string) => { const x = new Date(d + "T00:00:00"); return `${x.getDate()} ${MONTHS_LONG[x.getMonth()].slice(0, 3)}`; };
@@ -794,11 +778,15 @@ function YourTurn({ c, s }: { c: Ctx; s: Site }) {
       <div className="display" style={{ fontSize: "15cqw", marginTop: 12 }}>Your card is ready.</div>
       <div className="body h2" style={{ marginTop: 14 }}>Drop your roll number to see your rank, archetype and card.</div>
       <form onSubmit={go} className="rollbox" data-no-nav>
-        <label>
-          <span className="label">Roll number</span>
-          <input inputMode="numeric" autoComplete="off" placeholder="2303043" value={v} onChange={(e) => { setV(e.target.value); setErr(""); }} aria-label="Your roll number" />
-        </label>
-        <button className="btn" type="submit">Show my card <Arrow /></button>
+        {/* The button lives inside the box, so it stays next to the input when the phone keyboard
+            covers the lower half of the screen. */}
+        <div className="rollfield">
+          <label>
+            <span className="label">Roll number</span>
+            <input inputMode="numeric" enterKeyHint="go" autoComplete="off" placeholder="2303043" value={v} onChange={(e) => { setV(e.target.value); setErr(""); }} aria-label="Your roll number" />
+          </label>
+          <button className="btn rgo" type="submit" aria-label="Show my card">Show <Arrow /></button>
+        </div>
         <div className="err" role="alert">{err}</div>
       </form>
       <div className="grow" />
@@ -917,7 +905,6 @@ export function buildSlides(s: Site, person: Person | null): Slide[] {
     { id: "owners", bg: C.lime, duration: NORMAL, render: () => <Owners s={s} /> },
     { id: "media", bg: C.ink, duration: 15000, render: (c) => <TopMedia s={s} c={c} /> },
     { id: "wave", bg: C.pink, duration: waveMs(s), render: (c) => <Wave s={s} c={c} /> },
-    { id: "wave-end", bg: C.tangerine, duration: 8000, render: () => <WaveEnd s={s} /> },
     { id: "routine", bg: C.ink, duration: 9000, render: () => <RoutineCount s={s} /> },
     { id: "routine-hero", bg: C.lime, duration: 10000, render: () => <RoutineHero s={s} /> },
     { id: "routine-stream", bg: C.lilac, duration: routineStreamMs(s), render: (c) => <RoutineStream s={s} c={c} /> },

@@ -233,12 +233,13 @@ img, video { display: block; max-width: 100%; }
 
 /* roll form on the last class slide */
 .rollbox { margin-top: 26px; display: grid; gap: 12px; }
-.rollbox label { display: grid; gap: 6px; background: var(--paper); color: var(--ink); border: 2.5px solid var(--ink); border-radius: 18px; padding: 12px 16px; box-shadow: 5px 5px 0 var(--ink); }
+.rollbox .rollfield { display: flex; align-items: center; gap: 10px; background: var(--paper); color: var(--ink); border: 2.5px solid var(--ink); border-radius: 18px; padding: 10px 10px 10px 16px; box-shadow: 5px 5px 0 var(--ink); }
+.rollbox label { flex: 1; min-width: 0; display: grid; gap: 6px; }
 .rollbox label .label { opacity: 0.6; font-size: 11px; }
 .rollbox input { border: 0; outline: 0; background: transparent; font-family: var(--mono); font-weight: 700; font-size: 24px; letter-spacing: 0.04em; padding: 0; color: var(--ink); min-width: 0; width: 100%; }
 .rollbox input::placeholder { color: #9a9a9a; font-weight: 400; }
-.rollbox label:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
-.rollbox .btn { width: 100%; font-size: 18px; min-height: 54px; }
+.rollbox .rollfield:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
+.rollbox .rgo { flex: 0 0 auto; font-size: 17px; min-height: 52px; padding: 0 18px; }
 
 /* ---------- share card studio ---------- */
 .studio { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
