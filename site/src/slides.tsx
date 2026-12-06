@@ -393,6 +393,10 @@ function RoutineStream({ s, c }: { s: Site; c: Ctx }) {
  */
 const LARP_CARD = [C.paper, C.lime, C.pink, C.lilac, C.tangerine, "#7AD6AE"];
 const DEAL_GAP = 150;
+// Only the top few cards of the pile show, so only those are dealt (deepest first, card 1 last);
+// the rest are already under the pile.
+const DEAL_DEPTH = 4;
+const dealDelay = (i: number) => Math.max(0, DEAL_DEPTH - 1 - i) * DEAL_GAP;
 
 function LarpCard({ m, n, total, color }: { m: Msg; n: number; total: number; color: string }) {
   const corner = <><b className="display">{n}</b><span>/{total}</span></>;
@@ -406,30 +410,38 @@ function LarpCard({ m, n, total, color }: { m: Msg; n: number; total: number; co
 }
 
 function Larp({ s, c }: { s: Site; c: Ctx }) {
-  const on = useReveal();
   const all = s.group.larp;
   const arafat = all.filter((m) => m.who.startsWith("Arafat")).length;
   const [reading, setReading] = useState(false);
+  // The deal runs once. Loop mode moves slides around the DOM, and a moved node would replay it.
+  const [dealt, setDealt] = useState(false);
   useEffect(() => c.hold(reading), [reading, c]);
+  useEffect(() => {
+    const t = setTimeout(() => setDealt(true), DEAL_DEPTH * DEAL_GAP + 800);
+    return () => clearTimeout(t);
+  }, [all.length]);
   return (
     <>
       <div className="label">Larp hall of fame · {all.length} entries</div>
-      <Swap on={on} className="body h" style={{ marginTop: 10 }} a="Some messages were a little too bold to skip…" b="Big talk, zero proof." />
-      <div className="ldeck" data-no-nav onPointerDown={() => setReading(true)} onWheel={() => setReading(true)}>
-        {on && (
-          <Swiper modules={[EffectCards, Mousewheel]} effect="cards" direction="vertical" grabCursor mousewheel
-            cardsEffect={{ perSlideOffset: 10, perSlideRotate: 2, slideShadows: false }} className="larpswiper">
-            {all.map((m, i) => (
-              <SwiperSlide key={m.id}>
-                <div className="ldeal" style={{ animationDelay: `${(all.length - 1 - i) * DEAL_GAP}ms` }}>
-                  <LarpCard m={m} n={i + 1} total={all.length} color={LARP_CARD[i % LARP_CARD.length]} />
-                </div>
-              </SwiperSlide>
-            ))}
-          </Swiper>
-        )}
+      <FitText className="body t" size="8.4cqw" lines={2} style={{ marginTop: 10 }}>Some messages were a little too bold to skip…</FitText>
+      <div className={`ldeck${dealt ? " dealt" : ""}`} data-no-nav onPointerDown={() => setReading(true)} onWheel={() => setReading(true)}>
+        <Swiper modules={[EffectCards, Mousewheel]} effect="cards" direction="vertical" loop grabCursor mousewheel watchSlidesProgress
+          cardsEffect={{ perSlideOffset: 9, perSlideRotate: 0, slideShadows: false }} className="larpswiper"
+          // Cards already swiped past would otherwise peek out above the pile; fade them with the swipe.
+          onProgress={(sw) => sw.slides.forEach((el) => {
+            const p = (el as HTMLElement & { progress: number }).progress;
+            el.style.opacity = String(p > 0 ? Math.max(0, 1 - p) : 1);
+          })}>
+          {all.map((m, i) => (
+            <SwiperSlide key={m.id}>
+              <div className="ldeal" style={{ animationDelay: `${dealDelay(i)}ms` }}>
+                <LarpCard m={m} n={i + 1} total={all.length} color={LARP_CARD[i % LARP_CARD.length]} />
+              </div>
+            </SwiperSlide>
+          ))}
+        </Swiper>
       </div>
-      <div className={`label larphint${on ? " on" : ""}`}>Swipe up for the next one · {arafat} of {all.length} by Arafat. Of course.</div>
+      <div className="label larphint on">Swipe up or down · {arafat} of {all.length} by Arafat. Of course.</div>
     </>
   );
 }
@@ -656,7 +668,7 @@ export function buildSlides(s: Site, person: Person | null): Slide[] {
     { id: "routine", bg: C.ink, duration: 9000, render: () => <RoutineCount s={s} /> },
     { id: "routine-hero", bg: C.lime, duration: 10000, render: () => <RoutineHero s={s} /> },
     { id: "routine-stream", bg: C.lilac, duration: routineStreamMs(s), render: (c) => <RoutineStream s={s} c={c} /> },
-    { id: "larp", bg: C.green, duration: 2600 + s.group.larp.length * DEAL_GAP + 9000, render: (c) => <Larp s={s} c={c} /> },
+    { id: "larp", bg: C.green, duration: DEAL_DEPTH * DEAL_GAP + 10000, render: (c) => <Larp s={s} c={c} /> },
     ...s.group.quiz.map((_, n): Slide => ({ id: `quiz-${n}`, bg: [C.tangerine, C.cobalt, C.pink][n % 3], duration: Infinity, render: (c) => <Quiz s={s} n={n} c={c} /> })),
     { id: "awards", bg: C.ink, duration: 4000, render: () => <AwardsIntro s={s} /> },
     ...(() => {
