@@ -54,8 +54,21 @@ export function FitText({ children, size, lines = 2, min = 10, className = "", s
   return <div ref={ref} className={`fitname ${className}`} style={style}>{children}</div>;
 }
 
-/** Two-phase slides: a teaser line first, then the reveal (git-wrapped waits ~1.6 s). */
-export function useReveal(delay = 1600) {
+/**
+ * Teaser line → reveal line. Both share one grid cell, so the box is as tall as the longer one
+ * and nothing below jumps. The teaser drifts up and fades; the reveal fades in just after.
+ */
+export function Swap({ on, a, b, className = "", style }: { on: boolean; a: ReactNode; b: ReactNode; className?: string; style?: CSSProperties }) {
+  return (
+    <div className={`swap${on ? " on" : ""} ${className}`} style={style}>
+      <span className="sa" aria-hidden={on}>{a}</span>
+      <span className="sb" aria-hidden={!on}>{b}</span>
+    </div>
+  );
+}
+
+/** Two-phase slides: a teaser line first, then the reveal. 2.6 s gives time to read the teaser. */
+export function useReveal(delay = 2600) {
   const [on, setOn] = useState(reduced());
   useEffect(() => {
     if (on) return;
@@ -141,6 +154,7 @@ export function Bubble({ m, clamp, showMedia = true, hideWho, masked, time = tru
   const text = clamp && m.text.length > clamp ? m.text.slice(0, clamp).replace(/\s+\S*$/, "") + "…" : m.text;
   const media = showMedia ? m.media[0] : undefined;
   const emojis = (m.reacts ?? []).slice(0, 3).map(([e]) => e);
+  const reacts = m.n > 0 ? <span className="mreact" aria-label={`${m.n} reactions`}>{emojis.join("")}{m.n > 1 && <b>{m.n}</b>}</span> : null;
   return (
     <div className={`msg${compact ? " compact" : ""}${m.n ? " reacted" : ""}`} style={style}>
       {time && !hideWho && <div className="mts">{msgrTime(m.t)}</div>}
@@ -155,11 +169,19 @@ export function Bubble({ m, clamp, showMedia = true, hideWho, masked, time = tru
               <div className="mquote">{m.reply.text}</div>
             </>
           ) : !hideWho && <div className="mhead">{who}</div>}
-          <div className={`mb${media && !text ? " only-media" : ""}`}>
-            {text && <div className="mtxt">{text}</div>}
-            {media && <MediaView m={media} />}
-            {m.n > 0 && <span className="mreact" aria-label={`${m.n} reactions`}>{emojis.join("")}{m.n > 1 && <b>{m.n}</b>}</span>}
-          </div>
+          {/* Like Messenger: the text and the attachment are separate bubbles; the reactions sit on the last one. */}
+          {text && (
+            <div className="mb">
+              <div className="mtxt">{text}</div>
+              {!media && reacts}
+            </div>
+          )}
+          {media && (
+            <div className="mb only-media">
+              <MediaView m={media} />
+              {reacts}
+            </div>
+          )}
         </div>
       </div>
     </div>

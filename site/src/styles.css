@@ -41,6 +41,12 @@ img, video { display: block; max-width: 100%; }
   from { transform: translateY(14%) rotate(-8deg) scale(0.94); opacity: 0.4; clip-path: inset(0 round 40px); }
   to { transform: none; opacity: 1; clip-path: inset(0 round 0); }
 }
+/* every other slide comes in from the bottom left instead (mirrored tilt) */
+.slide.enter.alt { animation-name: slideInAlt; }
+@keyframes slideInAlt {
+  from { transform: translateY(14%) rotate(8deg) scale(0.94); opacity: 0.4; clip-path: inset(0 round 40px); }
+  to { transform: none; opacity: 1; clip-path: inset(0 round 0); }
+}
 .bars { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; gap: 4px; z-index: 5; }
 .bar { flex: 1; height: 3px; border-radius: 2px; background: color-mix(in srgb, currentColor 28%, transparent); overflow: hidden; }
 .bar i { display: block; height: 100%; background: currentColor; width: 0; }
@@ -414,3 +420,14 @@ img, video { display: block; max-width: 100%; }
 .rstream.done { justify-content: normal; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; }
 .rstream.done::-webkit-scrollbar { display: none; }
 .rstream.done .chain { margin-top: auto; }
+
+/* text and attachment as separate bubbles */
+.msg .mb + .mb { margin-top: 3px; }
+.msg.compact .mb.only-media { padding: 0; }
+/* teaser → reveal crossfade */
+.swap { display: grid; }
+.swap > span { grid-area: 1 / 1; transition: opacity .5s var(--ease), translate .5s var(--ease), filter .5s var(--ease); }
+.swap .sb { opacity: 0; translate: 0 12px; }
+.swap.on .sa { opacity: 0; translate: 0 -12px; filter: blur(4px); }
+.swap.on .sb { opacity: 1; translate: 0 0; transition-delay: .22s; }
+@media (prefers-reduced-motion: reduce) { .swap > span { transition: none; } }

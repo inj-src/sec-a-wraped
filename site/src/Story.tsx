@@ -133,7 +133,7 @@ export function Story({ site, initialRoll }: { site: Site; initialRoll: string |
           <div className="slide leave" style={{ background: prevSlide.bg }} aria-hidden />
 
         )}
-        <div key={`${gen}-${slide.id}`} className={`slide${prev !== null ? " enter" : ""}`} style={{ background: slide.bg, color: fg }}>
+        <div key={`${gen}-${slide.id}`} className={`slide${prev !== null ? ` enter${idx % 2 ? " alt" : ""}` : ""}`} style={{ background: slide.bg, color: fg }}>
           {slide.render(ctx)}
         </div>
         <div className="bars" style={{ color: fg }} aria-hidden>

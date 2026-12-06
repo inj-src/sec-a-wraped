@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Award, Msg, Person, Site } from "./data";
 import { MONTHS, MONTHS_LONG, fmt, monthSeries, parseRoll } from "./data";
-import { Arrow, Avatar, Bubble, FitText, CountUp, Lightbox, MediaView, R, SysLine, Tile, useReveal } from "./ui";
+import { Arrow, Avatar, Bubble, FitText, Swap, CountUp, Lightbox, MediaView, R, SysLine, Tile, useReveal } from "./ui";
 import { CardStudio } from "./Card";
 
 export type Ctx = {
@@ -75,7 +75,7 @@ function Month({ s }: { s: Site }) {
   return (
     <>
       <div className="label">Most active month</div>
-      <div className="body h" style={{ marginTop: 10 }}>{on ? <>The loudest month was</> : "Every section has a moment…"}</div>
+      <Swap on={on} className="body h" style={{ marginTop: 10 }} a={"Every section has a moment…"} b={<>The loudest month was</>} />
       <div className={on ? "on" : ""}>
         <R i={1} className="display" style={{ fontSize: "19cqw", marginTop: 6 }}>{MONTHS_LONG[top]}.</R>
         <R i={2} className="body h2" style={{ marginTop: 10 }}><CountUp to={max} start={on} /> messages. Routine changes, CT dates and everything in between.</R>
@@ -100,7 +100,7 @@ function Exploded({ s }: { s: Site }) {
   return (
     <>
       <div className="label">The day it exploded</div>
-      <div className="body h" style={{ marginTop: 10 }}>{on ? `${date.getDate()} ${MONTHS_LONG[date.getMonth()]}. One CT boycott debate, ${d.people} people, nobody backing down.` : `${MONTHS_LONG[date.getMonth()]} was calm. Then ${date.getDate()} ${MONTHS_LONG[date.getMonth()].slice(0, 3)} happened…`}</div>
+      <Swap on={on} className="body h" style={{ marginTop: 10 }} a={`${MONTHS_LONG[date.getMonth()]} was calm. Then ${date.getDate()} ${MONTHS_LONG[date.getMonth()].slice(0, 3)} happened…`} b={`${date.getDate()} ${MONTHS_LONG[date.getMonth()]}. One CT boycott debate, ${d.people} people, nobody backing down.`} />
       <div className={on ? "on" : ""}>
         <R i={1} className="display big"><CountUp to={d.messages} start={on} /></R>
         <R i={2} className="body h2">messages in a single day. Led by {d.leaders.join(", ")}.</R>
@@ -119,7 +119,7 @@ function Owners({ s }: { s: Site }) {
   return (
     <>
       <div className="label">Emoji ownership</div>
-      <div className="body h" style={{ marginTop: 10 }}>{on ? "These emojis belong to someone." : "Some emojis have owners…"}</div>
+      <Swap on={on} className="body h" style={{ marginTop: 10 }} a={"Some emojis have owners…"} b={"These emojis belong to someone."} />
       <div className={on ? "on" : ""} style={{ marginTop: 18, display: "grid", gap: 10 }}>
         {s.group.emoji_owners.slice(0, 6).map((o, i) => (
           <R i={i + 1} key={o.emoji} style={{ display: "flex", alignItems: "center", gap: 14, borderBottom: "2px solid rgba(11,11,11,.18)", paddingBottom: 8 }}>
@@ -134,14 +134,14 @@ function Owners({ s }: { s: Site }) {
 }
 
 function TopMedia({ s, c }: { s: Site; c: Ctx }) {
-  const on = useReveal(1200);
+  const on = useReveal(2400);
   const [open, setOpen] = useState<Msg | null>(null);
   const list = s.group.top_media.slice(0, 6);
   useEffect(() => c.hold(!!open), [open, c]);
   return (
     <>
       <div className="label" style={{ color: C.lime }}>Top images & videos</div>
-      <div className="body h2" style={{ marginTop: 10 }}>{on ? "The posts that got the most reactions. Tap one." : "Some posts said it without words…"}</div>
+      <Swap on={on} className="body h2" style={{ marginTop: 10 }} a={"Some posts said it without words…"} b={"The posts that got the most reactions. Tap one."} />
       <div className={`mgrid ${on ? "on" : ""}`} style={{ marginTop: 18 }} data-no-nav>
         {list.map((m, i) => {
           const x = m.media[0];
@@ -193,12 +193,12 @@ function Wave({ s }: { s: Site }) {
 }
 
 function WaveEnd({ s }: { s: Site }) {
-  const on = useReveal(1600);
+  const on = useReveal();
   const m = s.group.wave.find((x) => /ye kya hua/i.test(x.text));
   return (
     <>
       <div className="label">Meanwhile, Maisum</div>
-      <div className="body h" style={{ marginTop: 10 }}>{on ? "Maisum walked in and found out with the rest of us." : "Everyone was celebrating. One person had no clue…"}</div>
+      <Swap on={on} className="body h" style={{ marginTop: 10 }} a={"Everyone was celebrating. One person had no clue…"} b={"Maisum walked in and found out with the rest of us."} />
       <div className="grow" />
       <div className={on ? "on" : ""}>
         {m && <R i={1}><Bubble m={m} showMedia={false} style={{ fontSize: 22 }} /></R>}
@@ -215,12 +215,12 @@ function WaveEnd({ s }: { s: Site }) {
 const shortDate = (d: string) => { const x = new Date(d + "T00:00:00"); return `${x.getDate()} ${MONTHS_LONG[x.getMonth()].slice(0, 3)}`; };
 
 function RoutineCount({ s }: { s: Site }) {
-  const on = useReveal(1400);
+  const on = useReveal();
   const r = s.group.routine;
   return (
     <>
       <div className="label" style={{ color: C.lime }}>The class routine</div>
-      <div className="body h" style={{ marginTop: 10 }}>{on ? "The department had one job." : "Quick question: what's the routine this week?"}</div>
+      <Swap on={on} className="body h" style={{ marginTop: 10 }} a={"Quick question: what's the routine this week?"} b={"The department had one job."} />
       <div className={on ? "on" : ""}>
         <R i={1} className="display" style={{ fontSize: "13cqw", marginTop: 14 }}>Routine changed</R>
         <R i={2} className="display" style={{ fontSize: "40cqw", color: C.lime, lineHeight: 0.84 }}><CountUp to={r.changes} start={on} ms={1400} /></R>
@@ -240,13 +240,13 @@ function RoutineCount({ s }: { s: Site }) {
 }
 
 function RoutineHero({ s }: { s: Site }) {
-  const on = useReveal(1400);
+  const on = useReveal();
   const r = s.group.routine;
   const hero = s.people[r.hero];
   return (
     <>
       <div className="label">Meanwhile, one hero</div>
-      <div className="body h" style={{ marginTop: 10 }}>{on ? "Every time, one person turned the department's PDF into a routine you could actually read." : "Every new routine came as a PDF nobody could read. Then…"}</div>
+      <Swap on={on} className="body h" style={{ marginTop: 10 }} a={"Every new routine came as a PDF nobody could read. Then…"} b={"Every time, one person turned the department's PDF into a routine you could actually read."} />
       <div className={on ? "on" : ""} style={{ marginTop: 18 }}>
         <R i={1} style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <Avatar pid={r.hero} name={hero?.name ?? "Aabir"} size={76} />
@@ -330,7 +330,7 @@ function RoutineStream({ s, c }: { s: Site; c: Ctx }) {
 // Up to three moments per slide (without the English glosses three fit on a short phone).
 export const LARP_PER_SLIDE = 3;
 function Larp({ s, part }: { s: Site; part: number }) {
-  const on = useReveal(part === 0 ? 1600 : 400);
+  const on = useReveal(part === 0 ? 2600 : 400);
   const all = s.group.larp;
   const list = all.slice(part * LARP_PER_SLIDE, (part + 1) * LARP_PER_SLIDE);
   const last = (part + 1) * LARP_PER_SLIDE >= all.length;
@@ -338,9 +338,9 @@ function Larp({ s, part }: { s: Site; part: number }) {
   return (
     <>
       <div className="label">Larp hall of fame {part ? `· part ${part + 1}` : ""}</div>
-      <div className="body h" style={{ marginTop: 10 }}>
-        {part === 0 ? (on ? "Big talk, zero proof." : "Some messages were a little too bold to skip…") : last ? `${arafat} of ${all.length} entries: Arafat. Of course.` : "The confidence did not drop."}
-      </div>
+      {part === 0
+        ? <Swap on={on} className="body h" style={{ marginTop: 10 }} a="Some messages were a little too bold to skip…" b="Big talk, zero proof." />
+        : <div className="body h" style={{ marginTop: 10 }}>{last ? `${arafat} of ${all.length} entries: Arafat. Of course.` : "The confidence did not drop."}</div>}
       <div className={on ? "on" : ""} style={{ marginTop: 18, display: "grid", gap: 14 }}>
         {list.map((m, i) => <R i={i + 1} key={m.id}><Bubble m={m} clamp={150} showMedia={false} /></R>)}
       </div>
@@ -496,7 +496,7 @@ function PArchetype({ p }: { p: Person }) {
   return (
     <>
       <div className="label">Your Sec A archetype</div>
-      <div className="body h" style={{ marginTop: 10 }}>{on ? "You are…" : "Tumi kon type-er SEC A student?"}</div>
+      <Swap on={on} className="body h" style={{ marginTop: 10 }} a={"Tumi kon type-er SEC A student?"} b={"You are…"} />
       <div className={on ? "on" : ""} style={{ marginTop: 26 }}>
         <R i={1}>
           <div style={{ background: C.ink, color: C.lime, borderRadius: 24, padding: "26px 22px", rotate: "-4deg", boxShadow: `8px 8px 0 ${C.paper}` }}>
@@ -512,7 +512,7 @@ function PArchetype({ p }: { p: Person }) {
 }
 
 function PPeople({ p }: { p: Person }) {
-  const on = useReveal(1000);
+  const on = useReveal(2400);
   const rows: [string, string, string][] = [];
   if (p.signature) rows.push(["Your signature", p.signature.emoji, `${Math.round(p.signature.share * 100)}% of your ${fmt(p.reactions_given)} reactions`]);
   if (p.fan) rows.push(["Your #1 fan", p.fan.name, `reacted to you ${p.fan.count} times`]);
@@ -521,7 +521,7 @@ function PPeople({ p }: { p: Person }) {
   return (
     <>
       <div className="label">Your people</div>
-      <div className="body h" style={{ marginTop: 10 }}>{on ? "Who was with you all year." : "You weren't alone in there…"}</div>
+      <Swap on={on} className="body h" style={{ marginTop: 10 }} a={"You weren't alone in there…"} b={"Who was with you all year."} />
       <div className={on ? "on" : ""} style={{ marginTop: 20, display: "grid", gap: 14 }}>
         {rows.map(([k, v, sub], i) => (
           <R i={i + 1} key={k} style={{ borderBottom: "2px solid rgba(11,11,11,.2)", paddingBottom: 10 }}>
