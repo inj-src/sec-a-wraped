@@ -220,6 +220,8 @@ function shuffled<T>(list: T[]): T[] {
    above and below read as "next", and a card grows to full size as it arrives. */
 const PEEK_SCALE = 0.84;
 const RAIL_ROOM = 12;
+/** Taps right of this fraction of the strip go to the next card. */
+const NEXT_ZONE = 0.66;
 function scaleByDistance(sw: SwiperT) {
   sw.slides.forEach((el) => {
     const pr = (el as HTMLElement & { progress: number }).progress;
@@ -361,10 +363,16 @@ export function CardStudio({ p, compact, extra, people }: {
             onSlideChange={(sw: SwiperT) => setPos(sw.activeIndex)} className="cswiper">
             {Array.from({ length: SPAN }, (_, i) => (
               <SwiperSlide key={i} virtualIndex={i}>
-                {/* A plain click on the middle card opens the viewer. Swiper's own click event doesn't
-                    fire for touch taps on phones; it does cancel the click that ends a swipe, so a swipe
-                    never opens it. */}
-                <div className="cscale" onClick={() => { if (i === sw.current?.activeIndex && sw.current.allowClick !== false) setOpen(i); }}><Fit w={format.w} h={format.h} layoutId={`card-${i}`} hidden={open === i}><ShareCard p={at(i)} style={style} theme={themeAt(i)} format={format} /></Fit></div>
+                {/* A tap on the right side moves to the next card, like the story's tap-right; a tap
+                    anywhere else on the middle card opens the viewer. Plain clicks: Swiper's own click
+                    event doesn't fire for touch taps on phones, but it does cancel the click that ends a
+                    swipe, so a swipe never does either. */}
+                <div className="cscale" onClick={(e) => {
+                  const x = sw.current, box = strip.current?.getBoundingClientRect();
+                  if (!x || x.allowClick === false || !box) return;
+                  if (e.clientX > box.left + box.width * NEXT_ZONE) x.slideNext();
+                  else if (i === x.activeIndex) setOpen(i);
+                }}><Fit w={format.w} h={format.h} layoutId={`card-${i}`} hidden={open === i}><ShareCard p={at(i)} style={style} theme={themeAt(i)} format={format} /></Fit></div>
               </SwiperSlide>
             ))}
           </Swiper>

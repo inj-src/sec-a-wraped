@@ -67,7 +67,9 @@ export function Landing({ site }: { site: Site }) {
               <div className="body s">{c.s}</div>
             </div>
           ))}
-          <span className="play" aria-hidden><Arrow size={26} /></span>
+          {/* A round play button on desktop; on phones the fan comes first and the main button sits below
+              the fold, so this one carries the full label. */}
+          <span className="play" aria-hidden><span className="playlab">Unwrap 2026</span><Arrow size={26} /></span>
         </a>
       </main>
       <section className="lstats wrap">

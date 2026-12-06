@@ -29,7 +29,7 @@ img, video { display: block; max-width: 100%; }
 
 /* ---------- story stage ---------- */
 .stage { position: fixed; inset: 0; background: #141414; display: grid; place-items: center; overflow: hidden; }
-.frame { position: relative; width: 390px; height: min(844px, calc(100dvh - 48px)); border-radius: 30px; overflow: hidden; container-type: size; box-shadow: 0 0 0 1px #2a2a2a; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.frame { position: relative; width: 390px; height: min(844px, calc(100dvh - 48px)); border-radius: 30px; overflow: hidden; container-type: size; box-shadow: 0 0 0 1px #2a2a2a; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .frame img, .frame video { -webkit-touch-callout: none; -webkit-user-drag: none; }
 @media (max-width: 600px), (max-height: 640px) {
   .stage { background: var(--ink); }
@@ -38,18 +38,18 @@ img, video { display: block; max-width: 100%; }
 .slide { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 84px 24px 28px; }
 /* no eyebrow above the titles any more: the first thing on a slide sits right under the top bar */
 .slide > :first-child { margin-top: 0 !important; }
-.slide.enter { animation: slideIn 0.56s var(--ease) both; z-index: 2; }
-.slide.leave { z-index: 1; }
-@keyframes slideIn {
-  from { transform: translateY(14%) rotate(-8deg) scale(0.94); opacity: 0.4; clip-path: inset(0 round 40px); }
-  to { transform: none; opacity: 1; clip-path: inset(0 round 0); }
-}
-/* every other slide comes in from the bottom left instead (mirrored tilt) */
-.slide.enter.alt { animation-name: slideInAlt; }
-@keyframes slideInAlt {
-  from { transform: translateY(14%) rotate(8deg) scale(0.94); opacity: 0.4; clip-path: inset(0 round 40px); }
-  to { transform: none; opacity: 1; clip-path: inset(0 round 0); }
-}
+/* Slides push sideways. Forward: the new one in from the right, the old one out to the left; back:
+   mirrored. --from is where a swipe let go (px), so the move carries on from the finger. */
+.slide.enter { z-index: 2; animation: 0.42s var(--ease) both; }
+.slide.enter.from-right { animation-name: inRight; }
+.slide.enter.from-left { animation-name: inLeft; }
+.slide.leave { z-index: 1; pointer-events: none; animation: 0.42s var(--ease) both; }
+.slide.leave.to-left { animation-name: outLeft; }
+.slide.leave.to-right { animation-name: outRight; }
+@keyframes inRight { from { transform: translateX(calc(100% + var(--from, 0px))); } to { transform: none; } }
+@keyframes inLeft { from { transform: translateX(calc(-100% + var(--from, 0px))); } to { transform: none; } }
+@keyframes outLeft { from { transform: translateX(var(--from, 0px)); } to { transform: translateX(-100%); } }
+@keyframes outRight { from { transform: translateX(var(--from, 0px)); } to { transform: translateX(100%); } }
 .bars { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; gap: 4px; z-index: 5; }
 .bar { flex: 1; height: 3px; border-radius: 2px; background: color-mix(in srgb, currentColor 28%, transparent); overflow: hidden; }
 .bar i { display: block; height: 100%; background: currentColor; width: 0; }
@@ -218,7 +218,6 @@ img, video { display: block; max-width: 100%; }
 @media (max-height: 820px) { .wavebox { -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); } }
 
 /* ---------- story extras ---------- */
-.pill.round { width: 32px; height: 32px; padding: 0; justify-content: center; text-decoration: none; }
 .navbtn svg { margin: auto; }
 
 /* award podium: 2nd · 1st · 3rd */
@@ -233,12 +232,13 @@ img, video { display: block; max-width: 100%; }
 
 /* roll form on the last class slide */
 .rollbox { margin-top: 26px; display: grid; gap: 12px; }
-.rollbox label { display: grid; gap: 6px; background: var(--paper); color: var(--ink); border: 2.5px solid var(--ink); border-radius: 18px; padding: 12px 16px; box-shadow: 5px 5px 0 var(--ink); }
+.rollbox .rollfield { display: flex; align-items: center; gap: 10px; background: var(--paper); color: var(--ink); border: 2.5px solid var(--ink); border-radius: 18px; padding: 10px 10px 10px 16px; box-shadow: 5px 5px 0 var(--ink); }
+.rollbox label { flex: 1; min-width: 0; display: grid; gap: 6px; }
 .rollbox label .label { opacity: 0.6; font-size: 11px; }
 .rollbox input { border: 0; outline: 0; background: transparent; font-family: var(--mono); font-weight: 700; font-size: 24px; letter-spacing: 0.04em; padding: 0; color: var(--ink); min-width: 0; width: 100%; }
 .rollbox input::placeholder { color: #9a9a9a; font-weight: 400; }
-.rollbox label:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
-.rollbox .btn { width: 100%; font-size: 18px; min-height: 54px; }
+.rollbox .rollfield:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
+.rollbox .rgo { flex: 0 0 auto; font-size: 17px; min-height: 52px; padding: 0 18px; }
 
 /* ---------- share card studio ---------- */
 .studio { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
@@ -374,6 +374,7 @@ img, video { display: block; max-width: 100%; }
   .fan:hover .mini.m3 { transform: translate(190px, 12px) rotate(14deg); }
 }
 .fan .play { position: absolute; left: 50%; bottom: 0; translate: -50% 0; width: 64px; height: 64px; border-radius: 50%; background: var(--lime); color: var(--ink); display: grid; place-items: center; border: 2.5px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); z-index: 5; }
+.fan .playlab { display: none; }
 .lstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding-top: 8px; padding-bottom: 64px; }
 .lstats > div { border-top: 2.5px solid var(--ink); padding-top: 14px; display: flex; flex-direction: column; gap: 6px; }
 .lstats b { font-size: clamp(44px, 5.4vw, 72px); }
@@ -387,7 +388,8 @@ img, video { display: block; max-width: 100%; }
   .mini.m1 { transform: translate(-35px, -4px) rotate(-4deg); }
   .mini.m2 { transform: translate(35px, 2px) rotate(4deg); }
   .mini.m3 { transform: translate(105px, 16px) rotate(11deg); }
-  .fan .play { width: 54px; height: 54px; bottom: 6px; }
+  .fan .play { width: auto; height: 56px; bottom: 8px; border-radius: 999px; padding: 0 22px 0 26px; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  .fan .playlab { display: inline; font-family: var(--display); font-weight: 800; font-stretch: 105%; font-size: 19px; }
   .lhero h1 { font-size: clamp(44px, 13vw, 80px); margin-top: 10px; }
   .lhero .lead { font-size: 17px; }
   .btn.big, .btn.big2 { width: 100%; }
@@ -406,8 +408,13 @@ img, video { display: block; max-width: 100%; }
 .av.masked { background: rgba(255, 255, 255, 0.55); color: #0b0b0b; font-size: 14px; }
 
 /* routine saga: the graveyard */
-.grave { display: grid; grid-template-columns: repeat(5, 1fr); gap: 22px 10px; padding: 0 4px 8px; }
-.grave .stone { position: relative; aspect-ratio: 4 / 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+/* One row in a fixed-height strip: the stones (58 px + 14 px after each, see STONE_W in slides.tsx) sit
+   on their dirt mounds with room for the tilt; nothing spills outside the strip. If they don't fit,
+   a second copy follows and the row loops leftwards, faded at both edges. */
+.grave { flex: none; height: 104px; overflow: hidden; margin: 0 -24px; padding: 14px 24px 0; }
+.grave-row { display: flex; width: max-content; }
+.grave-copy { display: flex; }
+.grave .stone { flex: none; width: 58px; margin-right: 14px; position: relative; aspect-ratio: 4 / 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
   background: linear-gradient(#5b5b62, #3d3d44); color: #d9d9de; border-radius: 48% 48% 6px 6px / 38% 38% 6px 6px;
   box-shadow: inset 0 2px 0 rgba(255,255,255,.18), inset 0 -4px 0 rgba(0,0,0,.25); font-family: var(--mono); text-transform: uppercase; transform-origin: 50% 100%; }
 .grave .stone::after { content: ""; position: absolute; left: -9px; right: -9px; bottom: -7px; height: 12px; border-radius: 50%; background: #3b2f24; z-index: -1; }
@@ -419,6 +426,10 @@ img, video { display: block; max-width: 100%; }
 .grave .stone.alive::after { display: none; }
 .grave.on .stone { animation: rise-grave .7s var(--ease) both; animation-delay: calc(var(--i, 0) * 70ms); }
 @keyframes rise-grave { from { opacity: 0; transform: translateY(40%) scaleY(.6); } to { opacity: 1; transform: none; } }
+.grave.loop { -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
+.grave.on.loop .grave-row { animation: grave-scroll calc(var(--n) * 2.6s) linear 1.4s infinite; }
+@keyframes grave-scroll { to { transform: translateX(-50%); } }
+.grave.scroll { overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
 .rstream { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; margin-top: 14px; padding-top: 28px; -webkit-mask-image: linear-gradient(transparent, #000 56px); mask-image: linear-gradient(transparent, #000 56px); }
 .rstream .chain { flex: none; gap: 8px; padding-bottom: 6px; }
 .sin { animation: sin .42s var(--ease) both; transform-origin: 0 100%; }

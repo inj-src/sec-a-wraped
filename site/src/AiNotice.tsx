@@ -71,8 +71,7 @@ export function AiNotice({ name }: { name: string }) {
 
 const KNOB = 52;
 
-/** Slide-to-confirm. The knob trails the finger (so it takes a long drag), and anything short of the
- *  very end springs back to the start. */
+/** Slide-to-confirm. The knob follows the finger, and anything short of the end springs back to the start. */
 function Slider({ dir, label, onDone }: { dir: 1 | -1; label: string; onDone: () => void }) {
   const track = useRef<HTMLDivElement>(null);
   const from = useRef<number | null>(null);
@@ -83,7 +82,7 @@ function Slider({ dir, label, onDone }: { dir: 1 | -1; label: string; onDone: ()
     if (from.current === null) return;
     from.current = null;
     setDrag(false);
-    if (x > 0.97) onDone();
+    if (x > 0.9) onDone();
     else setX(0);
   };
   const way = dir > 0 ? "right" : "left";
@@ -97,7 +96,7 @@ function Slider({ dir, label, onDone }: { dir: 1 | -1; label: string; onDone: ()
         style={{ transform: `translateX(${dir * x * room()}px)` }}
         aria-label={label}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); from.current = e.clientX; setDrag(true); }}
-        onPointerMove={(e) => { if (from.current !== null) setX(Math.min(1, Math.max(0, ((e.clientX - from.current) * dir * 0.7) / room()))); }}
+        onPointerMove={(e) => { if (from.current !== null) setX(Math.min(1, Math.max(0, ((e.clientX - from.current) * dir) / room()))); }}
         onPointerUp={release}
         onPointerCancel={() => { from.current = null; setDrag(false); setX(0); }}
         // Keyboard: an arrow key nudges it a tenth of the way, and it springs back if you stop short too.

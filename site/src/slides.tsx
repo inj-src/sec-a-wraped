@@ -262,22 +262,6 @@ function Wave({ s, c }: { s: Site; c: Ctx }) {
   );
 }
 
-function WaveEnd({ s }: { s: Site }) {
-  const on = useReveal();
-  const m = s.group.wave_end;
-  return (
-    <>
-      <Swap on={on} className="body h" style={{ marginTop: 10 }} a={"Everyone was celebrating. One person had no clue…"} b={"Maisum walked in and found out with the rest of us."} />
-      <div className="grow" />
-      <div className={on ? "on" : ""}>
-        {m && <R i={1}><Bubble m={m} showMedia={false} style={{ fontSize: 22 }} /></R>}
-      </div>
-      <div className="grow" />
-      <Tile color={C.lime} style={{ left: -26, bottom: 40, width: 100, height: 100 }} drift />
-    </>
-  );
-}
-
 /* ------------------------------------------------------------- routine ---- */
 
 const shortDate = (d: string) => { const x = new Date(d + "T00:00:00"); return `${x.getDate()} ${MONTHS_LONG[x.getMonth()].slice(0, 3)}`; };
@@ -292,24 +276,50 @@ function RoutineCount({ s }: { s: Site }) {
         <R i={1} className="display" style={{ fontSize: "13cqw", marginTop: 14 }}>Routine changed</R>
         <R i={2} className="display" style={{ fontSize: "40cqw", color: C.lime, lineHeight: 0.84 }}><CountUp to={r.changes} start={on} ms={1400} /></R>
         <R i={3} className="display" style={{ fontSize: "13cqw" }}>times.</R>
-        <R i={4} className="body h2" style={{ marginTop: 12 }}>{r.versions.length} versions since {shortDate(r.versions[0])}. Some lasted a week.</R>
+        <R i={4} className="body h2" style={{ marginTop: 12 }}>Some lasted a week.</R>
       </div>
       <div className="grow" />
       {/* the routine graveyard: every old version gets a tombstone with how long it lived */}
-      <div className={`grave ${on ? "on" : ""}`} role="img"
-        aria-label={`Routine graveyard: ${r.versions.length - 1} dead versions, v${r.versions.length} still alive`}>
-        {r.versions.map((d, i) => {
-          const last = i === r.versions.length - 1;
-          const end = last ? null : r.versions[i + 1];
-          const days = end ? Math.round((+new Date(end) - +new Date(d)) / 864e5) : 0;
-          return (
-            <R i={6 + i} key={d} className={`stone${last ? " alive" : ""}`} style={{ rotate: `${[-4, 3, -2, 5, -3, 2, -5, 4, -1][i % 9]}deg` }}>
-              {last ? <><b>v{i + 1}</b><span>alive</span><span>for now</span></> : <><i>RIP</i><b>v{i + 1}</b><span>{days}d</span></>}
-            </R>
-          );
-        })}
-      </div>
+      <Graveyard versions={r.versions} on={on} />
     </>
+  );
+}
+
+// Each stone is STONE_W wide with STONE_GAP after it (kept in step with .grave .stone in styles.css).
+const STONE_W = 58, STONE_GAP = 14;
+
+/** One row of tombstones in a fixed-height strip. When they don't fit the width, the row is doubled
+ *  and scrolls past in a slow loop (a scrollable row instead, for reduced motion). */
+function Graveyard({ versions, on }: { versions: string[]; on: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [loop, setLoop] = useState(false);
+  const still = typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setLoop(versions.length * (STONE_W + STONE_GAP) > el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [versions.length]);
+  const stones = (copy: number) => versions.map((d, i) => {
+    const last = i === versions.length - 1;
+    const end = last ? null : versions[i + 1];
+    const days = end ? Math.round((+new Date(end) - +new Date(d)) / 864e5) : 0;
+    const cls = `stone${last ? " alive" : ""}`;
+    const style = { rotate: `${[-4, 3, -2, 5, -3, 2, -5, 4, -1][i % 9]}deg` };
+    const face = last ? <><b>v{i + 1}</b><span>alive</span><span>for now</span></> : <><i>RIP</i><b>v{i + 1}</b><span>{days}d</span></>;
+    return copy
+      ? <div key={`c-${d}`} className={cls} style={style}>{face}</div>
+      : <R i={6 + Math.min(i, 6)} key={d} className={cls} style={style}>{face}</R>;
+  });
+  return (
+    <div ref={box} className={`grave${on ? " on" : ""}${loop ? (still ? " scroll" : " loop") : ""}`} role="img" data-no-nav={(loop && still) || undefined}
+      aria-label={`Routine graveyard: ${versions.length - 1} dead versions, v${versions.length} still alive`}>
+      <div className="grave-row" style={{ "--n": versions.length } as CSSProperties}>
+        {stones(0)}
+        {loop && !still && <div className="grave-copy" aria-hidden>{stones(1)}</div>}
+      </div>
+    </div>
   );
 }
 
@@ -484,6 +494,21 @@ function Larp({ s, c }: { s: Site; c: Ctx }) {
 
   useEffect(() => () => cRef.current.hold(false), []);
 
+  // People don't see that the deck flips. So the story's first "next" here (a tap on the right, a
+  // left swipe, →) flips the deck to its next card instead of leaving the slide; after that, or once
+  // they've moved the deck themselves, "next" moves the story on as usual.
+  const nextCard = useRef<(() => void) | null>(null);
+  const found = useRef(false);
+  useEffect(() => {
+    c.intercept(() => {
+      if (found.current || !nextCard.current) return false;
+      found.current = true;
+      nextCard.current();
+      return true;
+    });
+    return () => c.intercept(null);
+  }, [c]);
+
   useEffect(() => {
     const t = window.setTimeout(() => deckRef.current?.classList.add("dealt"), DEAL_DEPTH * DEAL_GAP + 800);
     return () => window.clearTimeout(t);
@@ -496,8 +521,10 @@ function Larp({ s, c }: { s: Site; c: Ctx }) {
     let pos = 0;
     let dragging = false;
     let pointerId = -1;
+    let startX = 0;
     let startY = 0;
     let startPos = 0;
+    let axis: "" | "y" = ""; // "" until the finger has moved enough to tell up/down from sideways
     let cardH = 360;
     let lastY = 0;
     let lastT = 0;
@@ -588,12 +615,16 @@ function Larp({ s, c }: { s: Site; c: Ctx }) {
       animId = requestAnimationFrame(step);
     };
 
+    nextCard.current = () => { holdOnce(); stopAnim(); animateTo(Math.round(pos) + 1, 320); };
+
     const onPointerDown = (e: PointerEvent) => {
       if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
       holdOnce();
       stopAnim();
       dragging = true;
+      axis = "";
       pointerId = e.pointerId;
+      startX = e.clientX;
       startY = e.clientY;
       startPos = pos;
       cardH = stage.clientHeight || 360;
@@ -606,6 +637,19 @@ function Larp({ s, c }: { s: Site; c: Ctx }) {
 
     const onPointerMove = (e: PointerEvent) => {
       if (!dragging || e.pointerId !== pointerId) return;
+      if (!axis) {
+        // Same test the story uses: a mostly sideways move is a story swipe, so the deck lets go of it
+        // (and settles back) without counting as found. Up/down makes it the deck's drag.
+        const dx = e.clientX - startX, dy = e.clientY - startY;
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          dragging = false;
+          stage.classList.remove("grabbing");
+          try { stage.releasePointerCapture(pointerId); } catch {}
+          animateTo(Math.round(startPos), 200);
+          return;
+        }
+        if (Math.abs(dy) > 10) { axis = "y"; found.current = true; }
+      }
       const now = performance.now();
       const dt = now - lastT;
       if (dt > 0) {
@@ -636,6 +680,7 @@ function Larp({ s, c }: { s: Site; c: Ctx }) {
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      found.current = true;
       holdOnce();
       const now = performance.now();
       if (now < wheelCooldown || Math.abs(e.deltaY) < 4) return;
@@ -652,6 +697,7 @@ function Larp({ s, c }: { s: Site; c: Ctx }) {
     stage.addEventListener("wheel", onWheel, { passive: false });
 
     return () => {
+      nextCard.current = null;
       stopAnim();
       if (rafId) cancelAnimationFrame(rafId);
       stage.removeEventListener("pointerdown", onPointerDown);
@@ -665,7 +711,7 @@ function Larp({ s, c }: { s: Site; c: Ctx }) {
   return (
     <>
       <FitText className="body t" size="8.4cqw" lines={2} style={{ marginTop: 10 }}>Some messages were a little too bold to skip…</FitText>
-      <div ref={deckRef} className="ldeck" data-no-nav>
+      <div ref={deckRef} className="ldeck" data-no-nav data-swipe-x>
         <div ref={stageRef} className="larpswiper">
           {all.map((m, i) => (
             <div key={m.id} ref={(el) => { slideRefs.current[i] = el; }} className="lslide">
@@ -794,11 +840,15 @@ function YourTurn({ c, s }: { c: Ctx; s: Site }) {
       <div className="display" style={{ fontSize: "15cqw", marginTop: 12 }}>Your card is ready.</div>
       <div className="body h2" style={{ marginTop: 14 }}>Drop your roll number to see your rank, archetype and card.</div>
       <form onSubmit={go} className="rollbox" data-no-nav>
-        <label>
-          <span className="label">Roll number</span>
-          <input inputMode="numeric" autoComplete="off" placeholder="2303043" value={v} onChange={(e) => { setV(e.target.value); setErr(""); }} aria-label="Your roll number" />
-        </label>
-        <button className="btn" type="submit">Show my card <Arrow /></button>
+        {/* The button lives inside the box, so it stays next to the input when the phone keyboard
+            covers the lower half of the screen. */}
+        <div className="rollfield">
+          <label>
+            <span className="label">Roll number</span>
+            <input inputMode="numeric" enterKeyHint="go" autoComplete="off" placeholder="2303043" value={v} onChange={(e) => { setV(e.target.value); setErr(""); }} aria-label="Your roll number" />
+          </label>
+          <button className="btn rgo" type="submit" aria-label="Show my card">Show <Arrow /></button>
+        </div>
         <div className="err" role="alert">{err}</div>
       </form>
       <div className="grow" />
@@ -917,7 +967,6 @@ export function buildSlides(s: Site, person: Person | null): Slide[] {
     { id: "owners", bg: C.lime, duration: NORMAL, render: () => <Owners s={s} /> },
     { id: "media", bg: C.ink, duration: 15000, render: (c) => <TopMedia s={s} c={c} /> },
     { id: "wave", bg: C.pink, duration: waveMs(s), render: (c) => <Wave s={s} c={c} /> },
-    { id: "wave-end", bg: C.tangerine, duration: 8000, render: () => <WaveEnd s={s} /> },
     { id: "routine", bg: C.ink, duration: 9000, render: () => <RoutineCount s={s} /> },
     { id: "routine-hero", bg: C.lime, duration: 10000, render: () => <RoutineHero s={s} /> },
     { id: "routine-stream", bg: C.lilac, duration: routineStreamMs(s), render: (c) => <RoutineStream s={s} c={c} /> },
