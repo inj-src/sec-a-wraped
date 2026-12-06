@@ -270,7 +270,13 @@ img, video { display: block; max-width: 100%; }
 .rbtn:disabled { opacity: .6; cursor: default; }
 .rbtn .rlab { font-family: var(--mono); font-weight: 700; font-size: 9px; letter-spacing: .01em; text-transform: uppercase; white-space: nowrap;
   color: var(--paper); background: rgba(11,11,11,.62); padding: 2px 5px; border-radius: 6px; }
-@media (prefers-reduced-motion: reduce) { .studio .cscale, .rbtn .rico { transition: none; } }
+/* "See more" stands out from the rest of the rail: white keycap (reads on every card colour), bigger, with a soft ring that keeps pulsing */
+.rbtn.more .rico { position: relative; width: 54px; height: 54px; color: var(--ink); background: var(--paper); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.rbtn.more:hover .rico { background: var(--paper); }
+.rbtn.more .rico::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid var(--paper); animation: morering 1.8s var(--ease) infinite; pointer-events: none; }
+@keyframes morering { from { transform: scale(1); opacity: .9; } to { transform: scale(1.55); opacity: 0; } }
+.rbtn.more .rlab { font-size: 10px; color: var(--ink); background: var(--paper); }
+@media (prefers-reduced-motion: reduce) { .studio .cscale, .rbtn .rico { transition: none; } .rbtn.more .rico::after { animation: none; display: none; } }
 .studio:not(.compact) .fit { height: 640px; }
 .studio .ctl { display: flex; gap: 6px; justify-content: space-between; flex-wrap: wrap; }
 .studio.compact .ctl { flex-wrap: nowrap; align-items: center; }
@@ -287,7 +293,7 @@ img, video { display: block; max-width: 100%; }
 .studio .acts .btn { flex: 1 1 auto; padding: 0 14px; }
 .studio .acts .btn.icon { flex: 0 0 48px; padding: 0; font-size: 20px; }
 .smsg { min-height: 16px; font-size: 13px; font-weight: 600; opacity: 0.85; }
-@media (max-height: 700px) { .studio .rail { gap: 8px; } .rbtn .rico { width: 40px; height: 40px; } .rbtn { gap: 3px; } }
+@media (max-height: 700px) { .studio .rail { gap: 8px; } .rbtn .rico { width: 40px; height: 40px; } .rbtn.more .rico { width: 48px; height: 48px; } .rbtn { gap: 3px; } }
 
 /* cards (laid out at 360 px, exported at 1080 px) */
 .cv-root { position: relative; }
