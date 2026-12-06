@@ -369,7 +369,7 @@ function YourTurn({ c, s }: { c: Ctx; s: Site }) {
       <form onSubmit={go} className="rollbox" data-no-nav>
         <label>
           <span className="label">Roll number</span>
-          <input inputMode="numeric" autoComplete="off" placeholder="2303043 or 43" value={v} onChange={(e) => { setV(e.target.value); setErr(""); }} aria-label="Your roll number" />
+          <input inputMode="numeric" autoComplete="off" placeholder="2303043" value={v} onChange={(e) => { setV(e.target.value); setErr(""); }} aria-label="Your roll number" />
         </label>
         <button className="btn" type="submit">Show my card <Arrow /></button>
         <div className="err" role="alert">{err}</div>
