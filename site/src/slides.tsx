@@ -81,7 +81,6 @@ function Month({ s }: { s: Site }) {
   const top = ms.findIndex((m) => m.value === max);
   return (
     <>
-      <div className="label">Most active month</div>
       <Swap on={on} className="body h" style={{ marginTop: 10 }} a={"Every section has a moment…"} b={<>The loudest month was</>} />
       <div className={on ? "on" : ""}>
         <R i={1} className="display" style={{ fontSize: "19cqw", marginTop: 6 }}>{MONTHS_LONG[top]}.</R>
@@ -106,7 +105,6 @@ function Exploded({ s }: { s: Site }) {
   const date = new Date(d.day + "T00:00:00");
   return (
     <>
-      <div className="label">The day it exploded</div>
       <Swap on={on} className="body h" style={{ marginTop: 10 }} a={`${MONTHS_LONG[date.getMonth()]} was calm. Then ${date.getDate()} ${MONTHS_LONG[date.getMonth()].slice(0, 3)} happened…`} b={`${date.getDate()} ${MONTHS_LONG[date.getMonth()]}. One CT boycott debate, ${d.people} people, nobody backing down.`} />
       <div className={on ? "on" : ""}>
         <R i={1} className="display big"><CountUp to={d.messages} start={on} /></R>
@@ -125,7 +123,6 @@ function Owners({ s }: { s: Site }) {
   const on = useReveal();
   return (
     <>
-      <div className="label">Emoji ownership</div>
       <Swap on={on} className="body h" style={{ marginTop: 10 }} a={"Some emojis have owners…"} b={"These emojis belong to someone."} />
       <div className={on ? "on" : ""} style={{ marginTop: 18, display: "grid", gap: 10 }}>
         {s.group.emoji_owners.slice(0, 6).map((o, i) => (
@@ -208,7 +205,6 @@ function TopMedia({ s, c }: { s: Site; c: Ctx }) {
   useEffect(() => c.hold(!!open || reading), [open, reading, c]);
   return (
     <>
-      <div className="label" style={{ color: C.lime }}>Top images & videos</div>
       <Swap on={on} className="body h2" style={{ marginTop: 10 }} a={"Some posts said it without words…"} b={"The posts that got the most reactions."} />
       <Tooltip.Provider delayDuration={0}>
       <motion.div layoutScroll className={`mscroll ${on ? "on" : ""}`} data-no-nav onPointerDown={() => setReading(true)} onWheel={() => setReading(true)}>
@@ -240,10 +236,8 @@ export const waveMs = (s: Site) => streamMs(s.group.wave, waveGap);
 function Wave({ s, c }: { s: Site; c: Ctx }) {
   const w = s.group.wave;
   const first = w[0];
-  const copies = w.filter((m) => m !== first && isCopy(m));
   return (
     <>
-      <div className="label">The copy-paste wave · {first.t.replace(/ 2026.*/, "")} · {copies.length + 1} congratulations</div>
       <div className="display" style={{ fontSize: "11cqw", marginTop: 12 }}>Student of the Year.</div>
       <ChatStream list={w} c={c} gap={waveGap}
         item={(m, i) => isBump(m)
@@ -259,7 +253,6 @@ function WaveEnd({ s }: { s: Site }) {
   const m = s.group.wave_end;
   return (
     <>
-      <div className="label">Meanwhile, Maisum</div>
       <Swap on={on} className="body h" style={{ marginTop: 10 }} a={"Everyone was celebrating. One person had no clue…"} b={"Maisum walked in and found out with the rest of us."} />
       <div className="grow" />
       <div className={on ? "on" : ""}>
@@ -280,7 +273,6 @@ function RoutineCount({ s }: { s: Site }) {
   const r = s.group.routine;
   return (
     <>
-      <div className="label" style={{ color: C.lime }}>The class routine</div>
       <Swap on={on} className="body h" style={{ marginTop: 10 }} a={"Quick question: what's the routine this week?"} b={"The department had one job."} />
       <div className={on ? "on" : ""}>
         <R i={1} className="display" style={{ fontSize: "13cqw", marginTop: 14 }}>Routine changed</R>
@@ -313,7 +305,6 @@ function RoutineHero({ s }: { s: Site }) {
   const hero = s.people[r.hero];
   return (
     <>
-      <div className="label">Meanwhile, one hero</div>
       <Swap on={on} className="body h" style={{ marginTop: 10 }} a={"Every new routine came as a PDF nobody could read. Then…"} b={"Every time, one person turned the department's PDF into a routine you could actually read."} />
       <div className={on ? "on" : ""} style={{ marginTop: 18 }}>
         <R i={1} style={{ display: "flex", alignItems: "center", gap: 14 }}>
@@ -430,7 +421,6 @@ function RoutineStream({ s, c }: { s: Site; c: Ctx }) {
   const list = s.group.routine.stream;
   return (
     <>
-      <div className="label">Aabir, update the routine</div>
       <div className="display" style={{ fontSize: "10cqw", marginTop: 12 }}>The chat, every time.</div>
       <ChatStream list={list} c={c} gap={routineGap}
         item={(m, i) => <Bubble m={m} compact time={i === 0 || m.t.slice(0, 6) !== list[i - 1].t.slice(0, 6)} />} />
@@ -473,7 +463,6 @@ function Larp({ s, c }: { s: Site; c: Ctx }) {
   }, [all.length]);
   return (
     <>
-      <div className="label">Larp hall of fame · {all.length} entries</div>
       <FitText className="body t" size="8.4cqw" lines={2} style={{ marginTop: 10 }}>Some messages were a little too bold to skip…</FitText>
       <div className={`ldeck${dealt ? " dealt" : ""}`} data-no-nav onPointerDown={() => setReading(true)} onWheel={() => setReading(true)}>
         <Swiper modules={[EffectCards, Mousewheel]} effect="cards" direction="vertical" loop grabCursor mousewheel watchSlidesProgress
@@ -508,7 +497,6 @@ function Quiz({ s, n, c }: { s: Site; n: number; c: Ctx }) {
   }, [pick, c]);
   return (
     <>
-      <div className="label">Who said this? · {n + 1} of {s.group.quiz.length}</div>
       <div className="t" style={{ marginTop: 16 }}>
         <Bubble m={q.quote} masked={!pick} showMedia={false} style={{ fontSize: 19 }} />
       </div>
@@ -530,7 +518,6 @@ function AwardsIntro({ s }: { s: Site }) {
   return (
     <>
       <div className="grow" />
-      <div className="label t" style={{ color: C.lime }}>The awards</div>
       <div className="display t" style={{ fontSize: "17cqw", marginTop: 12, animationDelay: "120ms" }}>{s.awards.length} awards.</div>
       <div className="body h2 t" style={{ marginTop: 14, animationDelay: "240ms" }}>Nobody voted. The data decided.</div>
       <div className="grow" />
@@ -565,7 +552,6 @@ function AwardSlide({ a, n, total, bg, c }: { a: Award; n: number; total: number
   ];
   return (
     <>
-      <div className="label">Award {n} of {total}</div>
       <div className="display t" style={{ fontSize: a.title.length > 16 ? "10cqw" : "12cqw", marginTop: 12, overflowWrap: "anywhere" }}>{a.title}</div>
       <div className="body t" style={{ fontSize: 18, marginTop: 10, opacity: 0.85, animationDelay: "120ms" }}>{a.line}</div>
       <div className="grow" />
@@ -605,7 +591,6 @@ function YourTurn({ c, s }: { c: Ctx; s: Site }) {
   return (
     <>
       <div className="grow" />
-      <div className="label">That was the section</div>
       <div className="display" style={{ fontSize: "15cqw", marginTop: 12 }}>Your card is ready.</div>
       <div className="body h2" style={{ marginTop: 14 }}>Drop your roll number to see your rank, archetype and card.</div>
       <form onSubmit={go} className="rollbox" data-no-nav>
@@ -646,7 +631,6 @@ function PArchetype({ p }: { p: Person }) {
   const on = useReveal();
   return (
     <>
-      <div className="label">Your Sec A archetype</div>
       <Swap on={on} className="body h" style={{ marginTop: 10 }} a={"Tumi kon type-er SEC A student?"} b={"You are…"} />
       <div className={on ? "on" : ""} style={{ marginTop: 26 }}>
         <R i={1}>
@@ -671,7 +655,6 @@ function PPeople({ p }: { p: Person }) {
   if (p.twin) rows.push(["Your chat twin", p.twin.name, `${p.twin.match}% same rhythm and emojis`]);
   return (
     <>
-      <div className="label">Your people</div>
       <Swap on={on} className="body h" style={{ marginTop: 10 }} a={"You weren't alone in there…"} b={"Who was with you all year."} />
       <div className={on ? "on" : ""} style={{ marginTop: 20, display: "grid", gap: 14 }}>
         {rows.map(([k, v, sub], i) => (

@@ -53,7 +53,6 @@ img, video { display: block; max-width: 100%; }
 .bar.done i { width: 100%; }
 .topbar { position: absolute; top: 30px; left: 16px; right: 16px; z-index: 5; display: flex; align-items: center; justify-content: space-between; }
 .brand { display: flex; align-items: center; gap: 8px; }
-.brand::before { content: ""; width: 14px; height: 14px; border-radius: 3px; background: currentColor; }
 .pill { border: 1.5px solid currentColor; border-radius: 999px; padding: 6px 12px; background: transparent; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
 .pill:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
 .navbtn { position: absolute; top: 50%; translate: 0 -50%; width: 52px; height: 52px; border-radius: 50%; border: 1.5px solid #3a3a3a; background: #1c1c1c; color: var(--paper); font-size: 22px; display: grid; place-items: center; transition: background 0.2s; }
