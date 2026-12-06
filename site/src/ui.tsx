@@ -82,9 +82,12 @@ const msgrTime = (t: string) => {
 
 /** A received message drawn like Messenger: avatar, name (or "X replied to Y" + the quoted message),
  *  grey bubble and the reaction pill hanging off its bottom-right corner. */
-export function Bubble({ m, clamp, showMedia = true, hideWho, time = true, compact, style }: {
+export function Bubble({ m, clamp, showMedia = true, hideWho, masked, time = true, compact, style }: {
   m: Msg; clamp?: number; showMedia?: boolean; hideWho?: boolean; time?: boolean; compact?: boolean; style?: CSSProperties;
+  /** Quiz mode: same layout, but the sender is a "?" until revealed (so revealing doesn't shift anything). */
+  masked?: boolean;
 }) {
+  const who = masked ? "Who?" : m.who;
   const text = clamp && m.text.length > clamp ? m.text.slice(0, clamp).replace(/\s+\S*$/, "") + "…" : m.text;
   const media = showMedia ? m.media[0] : undefined;
   const emojis = (m.reacts ?? []).slice(0, 3).map(([e]) => e);
@@ -92,14 +95,16 @@ export function Bubble({ m, clamp, showMedia = true, hideWho, time = true, compa
     <div className={`msg${compact ? " compact" : ""}${m.n ? " reacted" : ""}`} style={style}>
       {time && !hideWho && <div className="mts">{msgrTime(m.t)}</div>}
       <div className="mrow">
-        {!hideWho && <Avatar pid={m.pid} name={m.who} size={compact ? 24 : 28} />}
+        {!hideWho && (masked
+          ? <span className="av masked" style={{ width: compact ? 24 : 28, height: compact ? 24 : 28 }} aria-hidden>?</span>
+          : <Avatar pid={m.pid} name={m.who} size={compact ? 24 : 28} />)}
         <div className="mcol">
           {m.reply ? (
             <>
-              <div className="mhead"><ReplyIcon />{hideWho ? "Replied to" : `${m.who} replied to`} {m.reply.who}</div>
+              <div className="mhead"><ReplyIcon />{hideWho ? "Replied to" : `${who} replied to`} {m.reply.who}</div>
               <div className="mquote">{m.reply.text}</div>
             </>
-          ) : !hideWho && <div className="mhead">{m.who}</div>}
+          ) : !hideWho && <div className="mhead">{who}</div>}
           <div className={`mb${media && !text ? " only-media" : ""}`}>
             {text && <div className="mtxt">{text}</div>}
             {media && <MediaView m={media} />}

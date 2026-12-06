@@ -7,6 +7,8 @@ import { CardStudio } from "./Card";
 export type Ctx = {
   next: () => void;
   hold: (paused: boolean) => void;
+  /** Take the next tap / → key for the slide itself; return true when it was used. */
+  intercept: (fn: (() => boolean) | null) => void;
   setRoll: (roll: string) => void;
   restart: () => void;
 };
@@ -265,7 +267,7 @@ function Quiz({ s, n, c }: { s: Site; n: number; c: Ctx }) {
     <>
       <div className="label">Who said this? · {n + 1} of {s.group.quiz.length}</div>
       <div className="t" style={{ marginTop: 16 }}>
-        <Bubble m={q.quote} hideWho={!pick} time={!!pick} showMedia={false} style={{ fontSize: 19 }} />
+        <Bubble m={q.quote} masked={!pick} showMedia={false} style={{ fontSize: 19 }} />
       </div>
       <div style={{ display: "grid", gap: 10, marginTop: 22 }} data-no-nav>
         {q.options.map((o) => (
@@ -303,8 +305,14 @@ const unitText = (a: Award, v: number) => {
 };
 
 /** One award per slide: title and rule up top, then a podium (2nd, 1st, 3rd) that fills in 3rd → 1st. */
-function AwardSlide({ a, n, total, bg }: { a: Award; n: number; total: number; bg: string }) {
-  const on = useReveal(1100);
+function AwardSlide({ a, n, total, bg, c }: { a: Award; n: number; total: number; bg: string; c: Ctx }) {
+  // The podium stays down until the first tap; the slide waits for it, then runs its timer.
+  const [on, setOn] = useState(false);
+  useEffect(() => { c.hold(!on); }, [on, c]);
+  useEffect(() => {
+    c.intercept(on ? null : () => { setOn(true); return true; });
+    return () => c.intercept(null);
+  }, [on, c]);
   const dark = bg === C.ink || bg === C.cobalt;
   const block = dark ? C.lime : C.ink;
   const blockFg = dark ? C.ink : C.paper;
@@ -320,6 +328,7 @@ function AwardSlide({ a, n, total, bg }: { a: Award; n: number; total: number; b
       <div className="body t" style={{ fontSize: 18, marginTop: 10, opacity: 0.85, animationDelay: "120ms" }}>{a.line}</div>
       <div className="grow" />
       <div className={`podium${on ? " on" : ""}`}>
+        {!on && <div className="taphint label" aria-live="polite">Tap to see who won</div>}
         {cols.map(({ r, place, h, i }) => (
           <div key={place} className={`pcol p${place}`}>
             {r && (
@@ -471,7 +480,7 @@ export function buildSlides(s: Site, person: Person | null): Slide[] {
       const list = AWARD_ORDER.map((k) => s.awards.find((x) => x.key === k)).filter((x): x is Award => !!x && x.rows.length > 0);
       return list.map((a, i): Slide => ({
         id: `award-${a.key}`, bg: AWARD_BG[i % AWARD_BG.length], duration: 8000,
-        render: () => <AwardSlide a={a} n={i + 1} total={list.length} bg={AWARD_BG[i % AWARD_BG.length]} />,
+        render: (c) => <AwardSlide a={a} n={i + 1} total={list.length} bg={AWARD_BG[i % AWARD_BG.length]} c={c} />,
       }));
     })(),
   ];

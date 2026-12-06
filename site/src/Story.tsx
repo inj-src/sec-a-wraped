@@ -27,15 +27,19 @@ export function Story({ site, initialRoll }: { site: Site; initialRoll: string |
   const lenRef = useRef(slides.length);
   lenRef.current = slides.length;
 
+  // A slide can take the next tap for itself (the award podium opens on the first tap).
+  const intercept = useRef<(() => boolean) | null>(null);
   const go = useCallback((to: number) => {
     const n = Math.max(0, Math.min(lenRef.current - 1, to));
     if (n === idxRef.current) return;
     setPrev(idxRef.current);
     setIdx(n);
     setSlideHold(false);
+    intercept.current = null;
     elapsed.current = 0;
   }, []);
   const next = useCallback(() => go(idxRef.current + 1), [go]);
+  const advance = useCallback(() => { if (!intercept.current?.()) next(); }, [next]);
   const back = useCallback(() => go(idxRef.current - 1), [go]);
 
   useEffect(() => {
@@ -47,6 +51,7 @@ export function Story({ site, initialRoll }: { site: Site; initialRoll: string |
   const ctx: Ctx = useMemo(() => ({
     next,
     hold: (p: boolean) => setSlideHold(p),
+    intercept: (fn: (() => boolean) | null) => { intercept.current = fn; },
     setRoll: (r: string) => {
       setRollState(r);
       history.replaceState(null, "", `#/story/${r}`);
@@ -90,13 +95,13 @@ export function Story({ site, initialRoll }: { site: Site; initialRoll: string |
     const k = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA") return;
-      if (e.key === "ArrowRight") next();
+      if (e.key === "ArrowRight") advance();
       else if (e.key === "ArrowLeft") back();
       else if (e.key === " " && tag !== "BUTTON" && tag !== "A") { e.preventDefault(); setUserPaused((p) => !p); }
     };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, [next, back]);
+  }, [advance, back]);
 
   // tap left/right, press and hold to pause
   const down = useRef<{ t: number; x: number } | null>(null);
@@ -113,7 +118,7 @@ export function Story({ site, initialRoll }: { site: Site; initialRoll: string |
     if (!d || performance.now() - d.t > 260) return;
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     if (d.x - r.left < r.width * 0.3) back();
-    else next();
+    else advance();
   };
 
   const fg = fgFor(slide.bg);
@@ -152,7 +157,7 @@ export function Story({ site, initialRoll }: { site: Site; initialRoll: string |
           </div>
         </div>
       </div>
-      <button className="navbtn" style={{ left: "calc(50% + 195px + 32px)" }} onClick={next} disabled={idx >= slides.length - 1} aria-label="Next slide"><Arrow size={22} /></button>
+      <button className="navbtn" style={{ left: "calc(50% + 195px + 32px)" }} onClick={advance} disabled={idx >= slides.length - 1} aria-label="Next slide"><Arrow size={22} /></button>
     </div>
   );
 }
