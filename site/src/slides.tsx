@@ -3,8 +3,11 @@ import type { Award, Msg, Person, Site } from "./data";
 import { MONTHS, MONTHS_LONG, fmt, monthSeries, parseRoll } from "./data";
 import { Arrow, Avatar, Bubble, FitText, Swap, CountUp, Lightbox, MediaView, R, SharedMedia, SysLine, Tile, useReveal } from "./ui";
 import { AnimatePresence, motion } from "motion/react";
+import { Swiper, SwiperSlide } from "swiper/react";
+import { EffectCards, Mousewheel } from "swiper/modules";
+import "swiper/css";
+import "swiper/css/effect-cards";
 import { CardStudio } from "./Card";
-import { flushSync } from "react-dom";
 
 export type Ctx = {
   next: () => void;
@@ -384,14 +387,12 @@ function RoutineStream({ s, c }: { s: Site; c: Ctx }) {
 }
 
 /**
- * Larp hall of fame as a deck of playing cards. The cards are dealt onto a loose pile one at a
- * time, ending with card 1 on top. Drag the top card and throw it: it goes to the
- * bottom of the deck, so the pile never runs out. A short drag springs back.
+ * Larp hall of fame: Swiper's cards effect, upright, for the stack and the swiping. On top of it
+ * the cards are dealt in one at a time from below (bottom of the pile first), ending with card 1
+ * on top. The deal animates an inner wrapper, so it never fights the transforms Swiper sets.
  */
 const LARP_CARD = [C.paper, C.lime, C.pink, C.lilac, C.tangerine, "#7AD6AE"];
 const DEAL_GAP = 150;
-// A fixed tilt per card (not random per render), so the pile looks dealt, not jittery.
-const tilt = (i: number) => (((i * 7919) % 13) - 6) * 0.6;
 
 function LarpCard({ m, n, total, color }: { m: Msg; n: number; total: number; color: string }) {
   const corner = <><b className="display">{n}</b><span>/{total}</span></>;
@@ -408,87 +409,27 @@ function Larp({ s, c }: { s: Site; c: Ctx }) {
   const on = useReveal();
   const all = s.group.larp;
   const arafat = all.filter((m) => m.who.startsWith("Arafat")).length;
-  // order[k] is the card at pile position k; the last one is on top.
-  // Card 0 (the iftar one) starts on top, so the pile is built from the last card up.
-  const [order, setOrder] = useState(() => all.map((_, i) => all.length - 1 - i));
-  const [dealt, setDealt] = useState(false);
   const [reading, setReading] = useState(false);
-  const drag = useRef<{ el: HTMLElement; x: number; y: number; t: number; dx: number; dy: number; id: number } | null>(null);
-  const busy = useRef(false);
   useEffect(() => c.hold(reading), [reading, c]);
-  useEffect(() => {
-    if (!on) return;
-    const t = setTimeout(() => setDealt(true), reducedMotion() ? 0 : all.length * DEAL_GAP + 650);
-    return () => clearTimeout(t);
-  }, [on, all.length]);
-
-  const place = (el: HTMLElement, dx: number, dy: number) => {
-    el.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx * 0.06}deg)`;
-  };
-  // Throw the top card off in the direction it was moving, then tuck it under the pile.
-  const toss = (el: HTMLElement, dx: number, dy: number) => {
-    busy.current = true;
-    const len = Math.hypot(dx, dy) || 1;
-    const fx = (dx / len) * 520, fy = (dy / len) * 520;
-    const a = el.animate([{ transform: el.style.transform || "none" },
-      { transform: `translate(${fx}px, ${fy}px) rotate(${fx * 0.05}deg)`, opacity: 0 }],
-      { duration: 260, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
-    a.onfinish = () => {
-      // Commit the new order first, so the card is already under the pile when it reappears.
-      flushSync(() => setOrder((o) => [o[o.length - 1], ...o.slice(0, -1)]));
-      a.cancel(); el.style.transform = "";
-      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
-      busy.current = false;
-    };
-  };
-  const down = (e: React.PointerEvent<HTMLElement>) => {
-    if (!dealt || busy.current) return;
-    setReading(true);
-    const el = e.currentTarget;
-    try { el.setPointerCapture(e.pointerId); } catch { /* synthetic or already released */ }
-    el.style.transition = "none";
-    drag.current = { el, x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, dy: 0, id: e.pointerId };
-  };
-  const move = (e: React.PointerEvent) => {
-    const d = drag.current;
-    if (!d || d.id !== e.pointerId) return;
-    d.dx = e.clientX - d.x; d.dy = e.clientY - d.y;
-    place(d.el, d.dx, d.dy);
-  };
-  const up = (e: React.PointerEvent) => {
-    const d = drag.current;
-    if (!d || d.id !== e.pointerId) return;
-    drag.current = null;
-    const dist = Math.hypot(d.dx, d.dy), speed = dist / Math.max(1, performance.now() - d.t);
-    if (dist > 90 || (dist > 24 && speed > 0.6)) return toss(d.el, d.dx, d.dy);
-    d.el.style.transition = "transform .45s cubic-bezier(.3,1.4,.5,1)";
-    d.el.style.transform = "";
-  };
-  const wheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    setReading(true);
-    if (!dealt || busy.current || Math.abs(e.deltaY) < 8) return;
-    const top = e.currentTarget.querySelector<HTMLElement>(".lslot.top .lgrab");
-    if (top) toss(top, 0, e.deltaY > 0 ? 1 : -1);
-  };
-
   return (
     <>
       <div className="label">Larp hall of fame · {all.length} entries</div>
       <Swap on={on} className="body h" style={{ marginTop: 10 }} a="Some messages were a little too bold to skip…" b="Big talk, zero proof." />
-      <div className={`ldeck${dealt ? " dealt" : ""}`} data-no-nav onWheel={wheel}>
-        {on && order.map((i, k) => {
-          const isTop = k === order.length - 1;
-          return (
-            <div key={all[i].id} className={`lslot${isTop ? " top" : ""}`}
-              style={{ zIndex: k, rotate: `${isTop && dealt ? 0 : tilt(i)}deg`, animationDelay: `${k * DEAL_GAP}ms` }}>
-              <div className="lgrab" onPointerDown={isTop ? down : undefined} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-                <LarpCard m={all[i]} n={i + 1} total={all.length} color={LARP_CARD[i % LARP_CARD.length]} />
-              </div>
-            </div>
-          );
-        })}
+      <div className="ldeck" data-no-nav onPointerDown={() => setReading(true)} onWheel={() => setReading(true)}>
+        {on && (
+          <Swiper modules={[EffectCards, Mousewheel]} effect="cards" direction="vertical" grabCursor mousewheel
+            cardsEffect={{ perSlideOffset: 10, perSlideRotate: 2, slideShadows: false }} className="larpswiper">
+            {all.map((m, i) => (
+              <SwiperSlide key={m.id}>
+                <div className="ldeal" style={{ animationDelay: `${(all.length - 1 - i) * DEAL_GAP}ms` }}>
+                  <LarpCard m={m} n={i + 1} total={all.length} color={LARP_CARD[i % LARP_CARD.length]} />
+                </div>
+              </SwiperSlide>
+            ))}
+          </Swiper>
+        )}
       </div>
-      <div className={`label larphint${dealt ? " on" : ""}`}>Throw the top card away · {arafat} of {all.length} by Arafat. Of course.</div>
+      <div className={`label larphint${on ? " on" : ""}`}>Swipe up for the next one · {arafat} of {all.length} by Arafat. Of course.</div>
     </>
   );
 }
