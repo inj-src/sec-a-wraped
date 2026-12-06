@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Site } from "./data";
 import { seenRoll } from "./data";
 import { buildSlides, type Ctx } from "./slides";
@@ -33,9 +33,13 @@ export function Story({ site, initialRoll, initialSlide }: { site: Site; initial
 
   // A slide can take the next tap for itself (the award podium opens on the first tap).
   const intercept = useRef<(() => boolean) | null>(null);
-  const go = useCallback((to: number) => {
+  // Slides push sideways: forward, the new one comes in from the right and the old one leaves to the
+  // left; back, the other way. After a swipe both start from where the finger let go (`from`, px).
+  const [move, setMove] = useState<{ dir: 1 | -1; from: number }>({ dir: 1, from: 0 });
+  const go = useCallback((to: number, from = 0) => {
     const n = Math.max(0, Math.min(lenRef.current - 1, to));
     if (n === idxRef.current) return;
+    setMove({ dir: n > idxRef.current ? 1 : -1, from });
     setPrev(idxRef.current);
     setIdx(n);
     setSlideHold(false);
@@ -73,6 +77,29 @@ export function Story({ site, initialRoll, initialSlide }: { site: Site; initial
   }), [next]);
 
   const slide = slides[idx];
+  // The old slide stays on screen while it slides out, so each slide gets its own ctx that goes quiet
+  // once it isn't the current one: its cleanup (an award clearing its tap handler, say) can't undo
+  // what the new slide just set up. Cached per slide so the object, and the slide's effects, stay put.
+  const keyOf = (id: string) => `${gen}-${id}`;
+  const live = useRef("");
+  live.current = keyOf(slide.id);
+  const ctxs = useRef(new Map<string, Ctx>());
+  const ctxFor = (key: string): Ctx => {
+    let c = ctxs.current.get(key);
+    if (!c) {
+      const on = () => live.current === key;
+      c = {
+        next: () => { if (on()) ctx.next(); },
+        hold: (p) => { if (on()) ctx.hold(p); },
+        intercept: (fn) => { if (on()) ctx.intercept(fn); },
+        setRoll: (r) => { if (on()) ctx.setRoll(r); },
+        clearRoll: () => { if (on()) ctx.clearRoll(); },
+        restart: () => { if (on()) ctx.restart(); },
+      };
+      ctxs.current.set(key, c);
+    }
+    return c;
+  };
 
   // A slide that waits on the viewer (reading a stream, a quiz, the podium) stops the timer. If it
   // stays stopped for a while, a Next button slides up so nobody is stuck guessing how to move on.
@@ -135,20 +162,62 @@ export function Story({ site, initialRoll, initialSlide }: { site: Site; initial
     return () => window.removeEventListener("keydown", k);
   }, [advance, back]);
 
-  // tap left/right, press and hold to pause
-  const down = useRef<{ t: number; x: number } | null>(null);
+  // Tap left/right, press and hold to pause, or swipe: the slide follows the finger sideways, and
+  // letting go past a quarter of the width (or with a flick) moves on; otherwise it springs back.
+  const frameRef = useRef<HTMLDivElement>(null);
+  const curRef = useRef<HTMLDivElement>(null);
+  const down = useRef<{ t: number; x: number; y: number; dx: number; drag: boolean } | null>(null);
+  const settle = () => {
+    const el = curRef.current;
+    if (el) { el.style.transition = "transform .32s var(--ease)"; el.style.transform = ""; }
+    if (frameRef.current) frameRef.current.style.background = slide.bg;
+  };
   const onDown = (e: React.PointerEvent) => {
     const el = e.target as HTMLElement;
     if (el.closest("[data-no-nav], button, a, input, video, label") || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
-    down.current = { t: performance.now(), x: e.clientX };
+    down.current = { t: performance.now(), x: e.clientX, y: e.clientY, dx: 0, drag: false };
     setPressHold(true);
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const d = down.current;
+    if (!d) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (!d.drag) {
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        d.drag = true;
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } else return;
+    }
+    // Nothing before the first slide or after the last: the slide only gives a little.
+    const edge = (dx > 0 && idxRef.current === 0) || (dx < 0 && idxRef.current === lenRef.current - 1);
+    d.dx = edge ? dx * 0.25 : dx;
+    const el = curRef.current;
+    if (el) { el.style.transition = "none"; el.style.transform = `translateX(${d.dx}px)`; }
+    // The colour of the slide it would move to shows behind it.
+    const peek = slides[idxRef.current + (dx < 0 ? 1 : -1)];
+    if (frameRef.current && peek && !edge) frameRef.current.style.background = peek.bg;
   };
   const onUp = (e: React.PointerEvent) => {
     const d = down.current;
     down.current = null;
     setPressHold(false);
-    if (!d || performance.now() - d.t > 260) return;
+    if (!d) return;
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    if (d.drag) {
+      const speed = d.dx / Math.max(1, performance.now() - d.t); // px per ms
+      const fwd = d.dx < -r.width * 0.25 || (speed < -0.45 && d.dx < -30);
+      const bwd = d.dx > r.width * 0.25 || (speed > 0.45 && d.dx > 30);
+      const el = curRef.current;
+      if (fwd && idxRef.current < lenRef.current - 1 && !intercept.current?.()) {
+        if (el) { el.style.transition = ""; el.style.transform = ""; }
+        go(idxRef.current + 1, d.dx);
+      } else if (bwd && idxRef.current > 0) {
+        if (el) { el.style.transition = ""; el.style.transform = ""; }
+        go(idxRef.current - 1, d.dx);
+      } else settle();
+      return;
+    }
+    if (performance.now() - d.t > 260) return;
     if (d.x - r.left < r.width * 0.3) back();
     else advance();
   };
@@ -159,15 +228,20 @@ export function Story({ site, initialRoll, initialSlide }: { site: Site; initial
   return (
     <div className="stage">
       <button className="navbtn" style={{ left: "calc(50% - 195px - 84px)" }} onClick={back} disabled={idx === 0} aria-label="Previous slide"><Arrow dir="left" size={22} /></button>
-      <div className="frame" style={{ background: slide.bg, color: fg }} onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={() => { down.current = null; setPressHold(false); }}
+      <div ref={frameRef} className="frame" style={{ background: slide.bg, color: fg }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp}
+        onPointerCancel={() => { if (down.current?.drag) settle(); down.current = null; setPressHold(false); }}
         onContextMenu={(e) => { if (!(e.target as Element).closest?.(".lightbox")) e.preventDefault(); }}
         role="region" aria-roledescription="story" aria-label={`Slide ${idx + 1} of ${slides.length}`}>
+        {/* The old slide, kept (same key, so the same elements) while it slides out. */}
         {prevSlide && (
-          <div className="slide leave" style={{ background: prevSlide.bg }} aria-hidden />
-
+          <div key={keyOf(prevSlide.id)} className={`slide leave ${move.dir > 0 ? "to-left" : "to-right"}`} aria-hidden
+            style={{ background: prevSlide.bg, color: fgFor(prevSlide.bg), "--from": `${move.from}px` } as CSSProperties}>
+            <SlideIntercept.Provider value={ctxFor(keyOf(prevSlide.id)).intercept}>{prevSlide.render(ctxFor(keyOf(prevSlide.id)))}</SlideIntercept.Provider>
+          </div>
         )}
-        <div key={`${gen}-${slide.id}`} className={`slide${prev !== null ? ` enter${idx % 2 ? " alt" : ""}` : ""}`} style={{ background: slide.bg, color: fg }}>
-          <SlideIntercept.Provider value={ctx.intercept}>{slide.render(ctx)}</SlideIntercept.Provider>
+        <div key={keyOf(slide.id)} ref={curRef} className={`slide${prev !== null ? ` enter ${move.dir > 0 ? "from-right" : "from-left"}` : ""}`}
+          style={{ background: slide.bg, color: fg, "--from": `${move.from}px` } as CSSProperties}>
+          <SlideIntercept.Provider value={ctxFor(keyOf(slide.id)).intercept}>{slide.render(ctxFor(keyOf(slide.id)))}</SlideIntercept.Provider>
         </div>
         {showNext && (
           <button key={slide.id} className="nextkick" style={{ background: fg, color: slide.bg }} onClick={next} data-no-nav>
