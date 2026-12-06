@@ -27,12 +27,12 @@ const INTRO_BG = "#060607"; // the logo's black
 
 /* ---------------------------------------------------------------- group ---- */
 
-/** Opening slide, styled after the group's logo: green and purple glows on black. */
+/** Opening slide on the group artwork's grainy spheres (redrawn without its lettering). */
 function Intro({ s }: { s: Site }) {
   return (
     <>
-      <div className="iglow" aria-hidden><i className="g1" /><i className="g2" /><i className="grain" /></div>
-      <img className="avatar gicon" src="media/group_icon.jpg" alt={`${s.group_name} group photo`} />
+      <div className="ibg" aria-hidden />
+      <div className="iword display">CSE 23</div>
       <div style={{ marginTop: 44 }}>
         <div className="display h ifade" style={{ fontSize: "17cqw", animationDelay: "380ms" }}>Hey,<br /><span className="igrad">SEC A.</span></div>
         <div className="body ifade" style={{ fontSize: "6.4cqw", marginTop: 16, animationDelay: "620ms" }}>

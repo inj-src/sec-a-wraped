@@ -443,3 +443,13 @@ img, video { display: block; max-width: 100%; }
 .larphint { opacity: 0; transition: opacity .4s .8s; text-align: center; }
 .larphint.on { opacity: .7; }
 @media (prefers-reduced-motion: reduce) { .lcard { animation: none; } }
+
+/* intro: the artwork's spheres and grain (scripts/make_intro_bg.py), drifting very slowly */
+.ibg { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.ibg::before { content: ""; position: absolute; inset: 0; background: url("/intro-bg.jpg") center / cover no-repeat; animation: ibgdrift 24s ease-in-out infinite alternate; }
+@keyframes ibgdrift { from { scale: 1.04; } to { scale: 1.1; translate: -1.5% -1%; } }
+.iword { font-size: 15cqw; line-height: .9; margin-top: 10px; width: max-content; padding-bottom: .06em;
+  background: linear-gradient(100deg, #8ee3bd, #c49bff 75%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: ifade .9s var(--ease) both, iwfloat 4.6s ease-in-out .9s infinite alternate; }
+@keyframes iwfloat { from { translate: 0 0; rotate: -3deg; } to { translate: 0 -10px; rotate: -1deg; } }
+@media (prefers-reduced-motion: reduce) { .ibg::before, .iword { animation: none !important; } }
