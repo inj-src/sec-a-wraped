@@ -702,7 +702,7 @@ export function buildSlides(s: Site, person: Person | null): Slide[] {
     { id: "intro", bg: INTRO_BG, duration: 5400, render: () => <Intro s={s} /> },
     { id: "messages", bg: C.pink, duration: NORMAL, render: () => <Messages s={s} /> },
     { id: "month", bg: C.tangerine, duration: NORMAL, render: () => <Month s={s} /> },
-    { id: "exploded", bg: C.lilac, duration: NORMAL, render: () => <Exploded s={s} /> },
+    { id: "exploded", bg: C.lilac, duration: 9000, render: () => <Exploded s={s} /> },
     { id: "owners", bg: C.lime, duration: NORMAL, render: () => <Owners s={s} /> },
     { id: "media", bg: C.ink, duration: 15000, render: (c) => <TopMedia s={s} c={c} /> },
     { id: "wave", bg: C.pink, duration: waveMs(s), render: (c) => <Wave s={s} c={c} /> },
