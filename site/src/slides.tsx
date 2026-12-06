@@ -494,6 +494,21 @@ function Larp({ s, c }: { s: Site; c: Ctx }) {
 
   useEffect(() => () => cRef.current.hold(false), []);
 
+  // People don't see that the deck flips. So the story's first "next" here (a tap on the right, a
+  // left swipe, →) flips the deck to its next card instead of leaving the slide; after that, or once
+  // they've moved the deck themselves, "next" moves the story on as usual.
+  const nextCard = useRef<(() => void) | null>(null);
+  const found = useRef(false);
+  useEffect(() => {
+    c.intercept(() => {
+      if (found.current || !nextCard.current) return false;
+      found.current = true;
+      nextCard.current();
+      return true;
+    });
+    return () => c.intercept(null);
+  }, [c]);
+
   useEffect(() => {
     const t = window.setTimeout(() => deckRef.current?.classList.add("dealt"), DEAL_DEPTH * DEAL_GAP + 800);
     return () => window.clearTimeout(t);
@@ -506,8 +521,10 @@ function Larp({ s, c }: { s: Site; c: Ctx }) {
     let pos = 0;
     let dragging = false;
     let pointerId = -1;
+    let startX = 0;
     let startY = 0;
     let startPos = 0;
+    let axis: "" | "y" = ""; // "" until the finger has moved enough to tell up/down from sideways
     let cardH = 360;
     let lastY = 0;
     let lastT = 0;
@@ -598,12 +615,16 @@ function Larp({ s, c }: { s: Site; c: Ctx }) {
       animId = requestAnimationFrame(step);
     };
 
+    nextCard.current = () => { holdOnce(); stopAnim(); animateTo(Math.round(pos) + 1, 320); };
+
     const onPointerDown = (e: PointerEvent) => {
       if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
       holdOnce();
       stopAnim();
       dragging = true;
+      axis = "";
       pointerId = e.pointerId;
+      startX = e.clientX;
       startY = e.clientY;
       startPos = pos;
       cardH = stage.clientHeight || 360;
@@ -616,6 +637,19 @@ function Larp({ s, c }: { s: Site; c: Ctx }) {
 
     const onPointerMove = (e: PointerEvent) => {
       if (!dragging || e.pointerId !== pointerId) return;
+      if (!axis) {
+        // Same test the story uses: a mostly sideways move is a story swipe, so the deck lets go of it
+        // (and settles back) without counting as found. Up/down makes it the deck's drag.
+        const dx = e.clientX - startX, dy = e.clientY - startY;
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          dragging = false;
+          stage.classList.remove("grabbing");
+          try { stage.releasePointerCapture(pointerId); } catch {}
+          animateTo(Math.round(startPos), 200);
+          return;
+        }
+        if (Math.abs(dy) > 10) { axis = "y"; found.current = true; }
+      }
       const now = performance.now();
       const dt = now - lastT;
       if (dt > 0) {
@@ -646,6 +680,7 @@ function Larp({ s, c }: { s: Site; c: Ctx }) {
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      found.current = true;
       holdOnce();
       const now = performance.now();
       if (now < wheelCooldown || Math.abs(e.deltaY) < 4) return;
@@ -662,6 +697,7 @@ function Larp({ s, c }: { s: Site; c: Ctx }) {
     stage.addEventListener("wheel", onWheel, { passive: false });
 
     return () => {
+      nextCard.current = null;
       stopAnim();
       if (rafId) cancelAnimationFrame(rafId);
       stage.removeEventListener("pointerdown", onPointerDown);
@@ -675,7 +711,7 @@ function Larp({ s, c }: { s: Site; c: Ctx }) {
   return (
     <>
       <FitText className="body t" size="8.4cqw" lines={2} style={{ marginTop: 10 }}>Some messages were a little too bold to skip…</FitText>
-      <div ref={deckRef} className="ldeck" data-no-nav>
+      <div ref={deckRef} className="ldeck" data-no-nav data-swipe-x>
         <div ref={stageRef} className="larpswiper">
           {all.map((m, i) => (
             <div key={m.id} ref={(el) => { slideRefs.current[i] = el; }} className="lslide">

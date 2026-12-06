@@ -166,7 +166,7 @@ export function Story({ site, initialRoll, initialSlide }: { site: Site; initial
   // letting go past a quarter of the width (or with a flick) moves on; otherwise it springs back.
   const frameRef = useRef<HTMLDivElement>(null);
   const curRef = useRef<HTMLDivElement>(null);
-  const down = useRef<{ t: number; x: number; y: number; dx: number; drag: boolean } | null>(null);
+  const down = useRef<{ t: number; x: number; y: number; dx: number; drag: boolean; side: boolean } | null>(null);
   const settle = () => {
     const el = curRef.current;
     if (el) { el.style.transition = "transform .32s var(--ease)"; el.style.transform = ""; }
@@ -174,9 +174,11 @@ export function Story({ site, initialRoll, initialSlide }: { site: Site; initial
   };
   const onDown = (e: React.PointerEvent) => {
     const el = e.target as HTMLElement;
-    if (el.closest("[data-no-nav], button, a, input, video, label") || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
-    down.current = { t: performance.now(), x: e.clientX, y: e.clientY, dx: 0, drag: false };
-    setPressHold(true);
+    // An area marked data-swipe-x keeps its taps and up/down drags but hands sideways swipes to the story.
+    const side = !!el.closest("[data-swipe-x]");
+    if ((!side && el.closest("[data-no-nav], button, a, input, video, label")) || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
+    down.current = { t: performance.now(), x: e.clientX, y: e.clientY, dx: 0, drag: false, side };
+    if (!side) setPressHold(true);
   };
   const onMove = (e: React.PointerEvent) => {
     const d = down.current;
@@ -186,7 +188,11 @@ export function Story({ site, initialRoll, initialSlide }: { site: Site; initial
       if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
         d.drag = true;
         e.currentTarget.setPointerCapture(e.pointerId);
-      } else return;
+      } else {
+        // Up/down inside a swipe-x area belongs to that area for the rest of the gesture.
+        if (d.side && Math.abs(dy) > 10) down.current = null;
+        return;
+      }
     }
     // Nothing before the first slide or after the last: the slide only gives a little.
     const edge = (dx > 0 && idxRef.current === 0) || (dx < 0 && idxRef.current === lenRef.current - 1);
@@ -217,6 +223,7 @@ export function Story({ site, initialRoll, initialSlide }: { site: Site; initial
       } else settle();
       return;
     }
+    if (d.side) return;
     if (performance.now() - d.t > 260) return;
     if (d.x - r.left < r.width * 0.3) back();
     else advance();
@@ -256,7 +263,7 @@ export function Story({ site, initialRoll, initialSlide }: { site: Site; initial
           ))}
         </div>
         <div className="topbar" style={{ color: fg }}>
-          <a href="#/" className="brand label" style={{ color: fg, textDecoration: "none" }} data-no-nav>SEC A Wrapped</a>
+          <a href="#/" className="brand label" style={{ color: fg, textDecoration: "none" }} data-no-nav><Arrow dir="left" size={14} />SEC A Wrapped</a>
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
             {isFinite(slide.duration) ? (
               <button className="pill label" onClick={() => setUserPaused((p) => !p)} aria-pressed={userPaused} data-no-nav>
