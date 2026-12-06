@@ -250,7 +250,7 @@ img, video { display: block; max-width: 100%; }
 
 /* ---------- share card studio ---------- */
 .studio { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
-.studio.compact { flex: 1; flex-direction: row; align-items: stretch; margin: -18px -10px 0 0; gap: 8px; }
+.studio.compact { flex: 1; position: relative; margin-top: -18px; gap: 0; }
 .studio .fit { display: grid; place-items: center; min-height: 0; min-width: 0; }
 .studio.compact .fit { flex: 1; }
 /* cards swiped away leave under the top bar: clip at the strip's top edge only (peeks below stay) */
@@ -264,16 +264,20 @@ img, video { display: block; max-width: 100%; }
 .studio.compact .smsg { position: absolute; left: 0; right: 0; bottom: 8%; text-align: center; pointer-events: none; }
 .studio.compact .smsg:not(:empty) { margin: 0 auto; width: fit-content; padding: 8px 12px; border-radius: 999px; background: var(--ink); color: var(--paper); }
 /* side rail: round buttons with a small label under each, stacked at the bottom right */
-.studio .rail { flex: none; width: 58px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 14px; padding-bottom: 10%; }
+.studio .rail { position: absolute; z-index: 2; right: calc((100% - var(--cw)) / 2 + 8px); bottom: calc((100% - var(--ch)) / 2 + 14px);
+  display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .rbtn { display: flex; flex-direction: column; align-items: center; gap: 5px; border: 0; padding: 0; background: none; color: inherit; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.rbtn .rico { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12); border: 1.5px solid rgba(255,255,255,.22); transition: transform .15s var(--ease), background-color .15s; }
+/* dark glass so the buttons read on any card colour */
+.rbtn .rico { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: var(--paper); background: rgba(11,11,11,.62);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1.5px solid rgba(255,255,255,.28); box-shadow: 0 4px 14px rgba(0,0,0,.25); transition: transform .15s var(--ease), background-color .15s; }
 .rbtn .rico.swatch { border: 3px solid var(--paper); }
-.rbtn:hover .rico { background: rgba(255,255,255,.2); }
+.rbtn:hover .rico { background: rgba(11,11,11,.8); }
 .rbtn:active .rico { transform: scale(.9); }
 .rbtn:focus-visible { outline: none; }
 .rbtn:focus-visible .rico { outline: 2.5px solid var(--lime); outline-offset: 2px; }
 .rbtn:disabled { opacity: .6; cursor: default; }
-.rbtn .rlab { font-family: var(--mono); font-weight: 700; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.rbtn .rlab { font-family: var(--mono); font-weight: 700; font-size: 9.5px; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap;
+  color: var(--paper); background: rgba(11,11,11,.62); padding: 2px 6px; border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) { .studio .cscale, .rbtn .rico { transition: none; } }
 .studio:not(.compact) .fit { height: 640px; }
 .studio .ctl { display: flex; gap: 6px; justify-content: space-between; flex-wrap: wrap; }
@@ -291,7 +295,7 @@ img, video { display: block; max-width: 100%; }
 .studio .acts .btn { flex: 1 1 auto; padding: 0 14px; }
 .studio .acts .btn.icon { flex: 0 0 48px; padding: 0; font-size: 20px; }
 .smsg { min-height: 16px; font-size: 13px; font-weight: 600; opacity: 0.85; }
-@media (max-height: 700px) { .studio .rail { gap: 10px; } .rbtn .rico { width: 42px; height: 42px; } }
+@media (max-height: 700px) { .studio .rail { gap: 8px; } .rbtn .rico { width: 40px; height: 40px; } .rbtn { gap: 3px; } }
 
 /* cards (laid out at 360 px, exported at 1080 px) */
 .cv-root { position: relative; }

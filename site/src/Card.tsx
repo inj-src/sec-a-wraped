@@ -211,6 +211,8 @@ export function CardStudio({ p, compact, extra, people }: {
   // Feed: size each slot to the card's height (the card is often limited by the strip's width), so
   // the neighbours above and below always peek in by the same amount.
   const [spv, setSpv] = useState(1.32);
+  // The middle card's on-screen size, so the side rail can sit on top of its lower right corner.
+  const [cardBox, setCardBox] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => {
     const el = strip.current;
     if (!el) return;
@@ -219,6 +221,7 @@ export function CardStudio({ p, compact, extra, people }: {
       if (!w || !h) return;
       const cardH = Math.min(w * (format.h / format.w), h * 0.78);
       setSpv(Math.max(1.2, h / (cardH + 8)));
+      setCardBox({ w: cardH * (format.w / format.h), h: cardH });
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -281,7 +284,7 @@ export function CardStudio({ p, compact, extra, people }: {
     const themeAt = (i: number) => (((theme + i - HOME) % n) + n) % n;
     const th = st.themes[themeAt(pos)];
     return (
-      <div className="studio compact" data-no-nav>
+      <div className="studio compact" data-no-nav style={{ "--cw": `${cardBox.w}px`, "--ch": `${cardBox.h}px` } as CSSProperties}>
         <div className="cstrip" ref={strip}>
           {/* A vertical feed: the card in the middle full size, the ones above and below peeking in
               smaller. A card grows to full size as it reaches the middle. */}
@@ -298,7 +301,8 @@ export function CardStudio({ p, compact, extra, people }: {
           </Swiper>
           <div className="smsg" role="status">{msg}</div>
         </div>
-        {/* Side rail, like a short-video app: each button cycles or acts on the card in the middle. */}
+        {/* Side rail, like a short-video app: floats on the middle card's lower right; each button
+            cycles or acts on that card. */}
         <div className="rail">
           <button className="rbtn" onClick={() => { setStyle((style + 1) % STYLES.length); setTheme(0); }} aria-label={`Card style: ${st.label}. Tap for the next style`}>
             <span className="rico">{st.id === "bento" ? <BentoIcon /> : <PosterIcon />}</span>
