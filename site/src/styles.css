@@ -253,7 +253,8 @@ img, video { display: block; max-width: 100%; }
 .studio.compact { flex: 1; margin-top: -18px; gap: 10px; }
 .studio .fit { display: grid; place-items: center; min-height: 0; min-width: 0; }
 .studio.compact .fit { flex: 1; }
-.studio .cstrip { flex: 1; min-height: 0; position: relative; touch-action: none; }
+/* cards swiped away leave under the top bar: clip at the strip's top edge only (peeks below stay) */
+.studio .cstrip { flex: 1; min-height: 0; position: relative; touch-action: none; clip-path: inset(0 -100vw -200px -100vw); }
 .studio .cswiper { position: absolute; inset: 0 0 44px; overflow: visible; }
 .studio .cswiper .swiper-slide { display: grid; }
 .studio .cswiper .fit { height: 100%; }
