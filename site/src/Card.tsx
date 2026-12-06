@@ -358,12 +358,13 @@ export function CardStudio({ p, compact, extra, people }: {
             slidesPerView={spv} centeredSlides spaceBetween={8} watchSlidesProgress
             mousewheel={{ forceToAxis: true, thresholdDelta: 12 }} grabCursor
             onProgress={scaleByDistance} onSetTranslate={scaleByDistance} onSwiper={(x: SwiperT) => { sw.current = x; }} onAfterInit={scaleByDistance} onUpdate={scaleByDistance} onResize={scaleByDistance} onVirtualUpdate={scaleByDistance} onSetTransition={easeScale}
-            onSlideChange={(sw: SwiperT) => setPos(sw.activeIndex)} className="cswiper"
-            // Swiper only reports a click when the finger didn't drag, so a swipe never opens the viewer.
-            onClick={(x: SwiperT, e: PointerEvent | MouseEvent | TouchEvent) => { if ((e.target as Element)?.closest?.(".swiper-slide-active .cv-root")) setOpen(x.activeIndex); }}>
+            onSlideChange={(sw: SwiperT) => setPos(sw.activeIndex)} className="cswiper">
             {Array.from({ length: SPAN }, (_, i) => (
               <SwiperSlide key={i} virtualIndex={i}>
-                <div className="cscale"><Fit w={format.w} h={format.h} layoutId={`card-${i}`} hidden={open === i}><ShareCard p={at(i)} style={style} theme={themeAt(i)} format={format} /></Fit></div>
+                {/* A plain click on the middle card opens the viewer. Swiper's own click event doesn't
+                    fire for touch taps on phones; it does cancel the click that ends a swipe, so a swipe
+                    never opens it. */}
+                <div className="cscale" onClick={() => { if (i === sw.current?.activeIndex && sw.current.allowClick !== false) setOpen(i); }}><Fit w={format.w} h={format.h} layoutId={`card-${i}`} hidden={open === i}><ShareCard p={at(i)} style={style} theme={themeAt(i)} format={format} /></Fit></div>
               </SwiperSlide>
             ))}
           </Swiper>

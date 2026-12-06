@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MotionConfig, motion, useInView, type Variants } from "motion/react";
 import type { Person, Site } from "./data";
-import { MONTHS, MONTHS_LONG, fmt, hourLabel, speedLabel } from "./data";
+import { MONTHS, MONTHS_LONG, fmt, hourLabel, nav, speedLabel } from "./data";
+import { AiNotice } from "./AiNotice";
 import { CardStudio, rankLine } from "./Card";
 import { Logo } from "./Landing";
 import { Arrow, Avatar, Bubble, CountUp, FitText } from "./ui";
@@ -246,10 +247,15 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
   return (
     <MotionConfig reducedMotion="user">
       <div className="page me-page">
+        {/* Roll 04 is "The AI Hater". */}
+        {p.roll === "2303004" && <AiNotice name={p.name} />}
         {/* Sticky chrome, like the story's: back, title, replay, and one dash per chapter. */}
         <div className="me-top">
           <div className="me-bar">
-            <a href="#/" className="label me-link"><Arrow dir="left" size={14} /><span>Home</span></a>
+            {/* Back to wherever they came from (the story's card, a classmate's page); home if they opened this page directly. */}
+            <a href="#/" className="label me-link" onClick={(e) => { if (nav.moved) { e.preventDefault(); history.back(); } }}>
+              <Arrow dir="left" size={14} /><span>{nav.moved ? "Back" : "Home"}</span>
+            </a>
             <span className="label me-title">SEC A Wrapped · #{p.roll.slice(-2)}</span>
             <a href={`#/story/${roll}`} className="label me-link"><span>Replay story</span><Arrow size={14} /></a>
           </div>

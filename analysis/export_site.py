@@ -238,6 +238,18 @@ media_msgs = [m for m in chat if (any(x.get("kind") == "photo" for x in media_in
 media_msgs.sort(key=lambda m: -len(rx_by_msg.get(m[0], [])))
 group["top_media"] = [msg(m[0]) for m in media_msgs[:8]]
 
+# Photos the admin added that were never posted in the chat (data/media/extra/). The site mixes them
+# into the gallery at random spots on each visit.
+EXTRA_MEDIA = ["feast-feeding.jpg", "feast-plate.jpg", "feast-corridor.jpg"]
+group["extra_media"] = []
+for i, f in enumerate(EXTRA_MEDIA):
+    name_ = "extra-" + os.path.splitext(f)[0] + ".webp"
+    w, h = ship_picture(os.path.join(ROOT, "data", "media", "extra", f), os.path.join(OUT, "media", name_), PHOTO_MAX)
+    used_media.add(name_)
+    post = {"id": f"extra-{i}", "who": "SEC A", "pid": "", "t": "2026", "text": "", "reacts": [], "n": 0,
+            "media": [{"type": "image", "src": "media/" + name_, "w": w, "h": h}]}
+    group["extra_media"].append(post)
+
 # images that started conversations (not the most-reacted ones): ranked by replies and by how many
 # messages followed within 15 minutes, then hand-picked (no routines, exam papers or profiles)
 # the funniest memes of the year, picked by eye from every photo the chat posted (top 6 excluded;
