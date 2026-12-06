@@ -154,6 +154,7 @@ export function Story({ site, initialRoll, initialSlide }: { site: Site; initial
     <div className="stage">
       <button className="navbtn" style={{ left: "calc(50% - 195px - 84px)" }} onClick={back} disabled={idx === 0} aria-label="Previous slide"><Arrow dir="left" size={22} /></button>
       <div className="frame" style={{ background: slide.bg, color: fg }} onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={() => { down.current = null; setPressHold(false); }}
+        onContextMenu={(e) => { if (!(e.target as Element).closest?.(".lightbox")) e.preventDefault(); }}
         role="region" aria-roledescription="story" aria-label={`Slide ${idx + 1} of ${slides.length}`}>
         {prevSlide && (
           <div className="slide leave" style={{ background: prevSlide.bg }} aria-hidden />

@@ -30,6 +30,7 @@ img, video { display: block; max-width: 100%; }
 /* ---------- story stage ---------- */
 .stage { position: fixed; inset: 0; background: #141414; display: grid; place-items: center; overflow: hidden; }
 .frame { position: relative; width: 390px; height: min(844px, calc(100dvh - 48px)); border-radius: 30px; overflow: hidden; container-type: size; box-shadow: 0 0 0 1px #2a2a2a; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.frame img, .frame video { -webkit-touch-callout: none; -webkit-user-drag: none; }
 @media (max-width: 600px), (max-height: 640px) {
   .stage { background: var(--ink); }
   .frame { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; }
