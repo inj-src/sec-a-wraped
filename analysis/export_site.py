@@ -178,7 +178,8 @@ group["seconding"] = {"total": sum(sec.values()), "rows": [{"pid": p, "name": na
                       "example": msg(best_sec[0]) if best_sec else None}
 
 # top images & videos by reactions
-media_msgs = [m for m in chat if (any(x.get("kind") == "photo" for x in media_index.get(m[0], [])) or m[0] in videos) and not m[5]]
+MEDIA_DROP = {"mid.$gACEpeaNbyYOmgoqqxGgUUUuRMoog"}  # Raiyan's video, removed at the admin's request
+media_msgs = [m for m in chat if (any(x.get("kind") == "photo" for x in media_index.get(m[0], [])) or m[0] in videos) and not m[5] and m[0] not in MEDIA_DROP]
 media_msgs.sort(key=lambda m: -len(rx_by_msg.get(m[0], [])))
 group["top_media"] = [msg(m[0]) for m in media_msgs[:8]]
 
