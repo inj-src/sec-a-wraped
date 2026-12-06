@@ -492,6 +492,9 @@ function Quiz({ s, n, c }: { s: Site; n: number; c: Ctx }) {
   const q = s.group.quiz[n];
   const [pick, setPick] = useState<string | null>(null);
   const timer = useRef<number>(0);
+  // A tap that moved the story here fires its click a beat later on whatever sits under the finger, which
+  // can be an option. Only count a click whose press began on that same option (keyboard clicks have detail 0).
+  const pressed = useRef<string | null>(null);
   useEffect(() => {
     c.hold(!pick);
     if (pick) timer.current = window.setTimeout(c.next, 3800);
@@ -505,7 +508,8 @@ function Quiz({ s, n, c }: { s: Site; n: number; c: Ctx }) {
       <div style={{ display: "grid", gap: 10, marginTop: 22 }} data-no-nav>
         {q.options.map((o) => (
           <button key={o.pid} className={`opt${pick && o.pid === q.answer ? " right" : ""}${pick === o.pid && o.pid !== q.answer ? " wrong" : ""}`}
-            disabled={!!pick} onClick={() => setPick(o.pid)}>
+            disabled={!!pick} onPointerDown={() => (pressed.current = o.pid)}
+            onClick={(e) => { if (e.detail === 0 || pressed.current === o.pid) setPick(o.pid); }}>
             {o.name}
           </button>
         ))}
