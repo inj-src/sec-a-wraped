@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { forwardRef, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Person } from "./data";
 import { MONTHS_LONG, fmt, hourLabel } from "./data";
 import { Arrow, FitText } from "./ui";
@@ -33,16 +33,18 @@ const placeText = (n: number) => ["1st", "2nd", "3rd"][n - 1] ?? `${n}th`;
 
 function Poster({ p, f, t }: CardProps) {
   const sq = f.id === "square";
-  const aw = p.awards.filter((a) => a.place === 1).slice(0, 2);
-  // Two #1 awards can wrap to two rows and push the stats up: lift the tiles to keep them off the rule.
+  // Every award they placed in, best first. More than one wraps the chips onto extra rows and pushes
+  // the stats up: the tiles lift to stay off the rule, and from three awards the small one steps aside.
+  const aw = [...p.awards].sort((a, b) => a.place - b.place);
   const lift = !sq && aw.length > 1 ? 40 : 0;
+  const twoTiles = sq || aw.length < 3;
   return (
     <div className={`cv poster ${f.id}`} style={{ background: t.bg, color: t.fg }}>
       <i className="deco" style={{ background: t.tiles[0], right: -34, top: sq ? 130 : 210 - lift, rotate: "-10deg" }} />
-      <i className="deco" style={{ background: t.tiles[1], right: 40, top: sq ? 196 : 300 - lift, width: 54, height: 54, rotate: "12deg" }} />
+      {twoTiles && <i className="deco" style={{ background: t.tiles[1], right: 40, top: sq ? 196 : 300 - lift, width: 54, height: 54, rotate: "12deg" }} />}
       <div className="row label"><span>SEC A Wrapped · 2026</span><span>#{p.roll.slice(-2)}</span></div>
       <FitText className="display nm" size={sq ? "70px" : "88px"} style={{ marginTop: sq ? 18 : 34 }}>{p.name}</FitText>
-      <div className="stk label" style={{ background: INK, color: t.accent }}>{p.archetype.title}</div>
+      <div className="stk label" style={{ background: INK, color: t.accent }}>{p.archetype.title}{p.archetype.bangla && <small>{p.archetype.bangla}</small>}</div>
       {!sq && p.archetype.line && <div className="sub">{p.archetype.line}</div>}
       <div className="grow" />
       <div className="big3">
@@ -51,7 +53,7 @@ function Poster({ p, f, t }: CardProps) {
         {!sq && <div><b>{fmt(p.reactions_received)}</b><span>{s1(p.reactions_received, "reaction received", "reactions received")}</span></div>}
       </div>
       {!sq && aw.length > 0 && (
-        <div className="aws">{aw.map((a) => <span key={a.title} style={{ background: INK, color: t.accent }}>#1 {a.title}</span>)}</div>
+        <div className="aws">{aw.map((a) => <span key={a.title} style={{ background: INK, color: t.accent }}>#{a.place} {a.title}</span>)}</div>
       )}
       <div className="row label foot"><span>RUET CSE 23 · Section A</span><span className="sig">{p.signature?.emoji}</span></div>
     </div>
@@ -152,17 +154,21 @@ function Fit({ w, h, children, max = 1 }: { w: number; h: number; children: Reac
 
 /*
  * The story's card slide scrolls through the class: your card in the middle of a long virtual
- * strip, a random classmate at every other position. The pick is seeded by the position, so
- * swiping back shows the same card again; Swiper's Virtual module keeps only a few in the DOM.
+ * strip, then every classmate once, in an order shuffled fresh on each visit, then you again, round
+ * and round (swiping up walks the same loop backwards). So scrolling reaches everyone, and swiping
+ * back shows the same card again; Swiper's Virtual module keeps only a few in the DOM.
  */
 // 1000 swipes either way: endless in practice, and small enough for the browser to lay out
 // (offsets in the tens of millions of px break).
 const SPAN = 2000, HOME = SPAN / 2;
-const hash = (n: number) => {
-  let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
-  x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
-  return (x ^ (x >>> 16)) >>> 0;
-};
+function shuffled<T>(list: T[]): T[] {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
 
 /* Feed scaling: a card shrinks the further it sits from the middle, so the neighbours peeking in
    above and below read as "next", and a card grows to full size as it arrives. */
@@ -211,9 +217,12 @@ export function CardStudio({ p, compact, extra, people }: {
   const strip = useRef<HTMLDivElement>(null);
   const format = FORMATS[0]; // Story only: the square size was removed at the admin's request
   const st = STYLES[style];
-  const others = people?.filter((x) => x.roll !== p.roll) ?? [];
-  const carousel = !!compact && others.length > 0;
-  const at = (i: number) => (i === HOME ? p : others[hash(i) % others.length]);
+  // you, then the class in a random order; position i walks this ring from HOME
+  // (keyed on the roll and class size: the story passes a fresh people array on every render)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const ring = useMemo(() => [p, ...shuffled(people?.filter((x) => x.roll !== p.roll) ?? [])], [p.roll, people?.length]);
+  const carousel = !!compact && ring.length > 1;
+  const at = (i: number) => ring[(((i - HOME) % ring.length) + ring.length) % ring.length];
   const [pos, setPos] = useState(HOME);
   // Feed: size each slot to the card's height (the card is often limited by the strip's width), so
   // the neighbours above and below always peek in by the same amount.

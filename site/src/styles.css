@@ -296,6 +296,7 @@ img, video { display: block; max-width: 100%; }
 .cv .nm { line-height: 0.9; }
 .cv .deco { position: absolute; width: 96px; height: 96px; border-radius: 22px; box-shadow: 6px 6px 0 #0b0b0b; }
 .cv.poster .stk { align-self: flex-start; margin-top: 14px; padding: 8px 12px; border-radius: 10px; rotate: -3deg; font-size: 11px; position: relative; }
+.cv.poster .stk small { display: block; margin-top: 4px; font-size: 8.5px; color: var(--paper); opacity: 0.75; }
 .cv.poster .sub { margin-top: 16px; font-weight: 600; font-size: 15px; line-height: 1.35; max-width: 230px; position: relative; }
 .cv.poster .big3 { display: grid; gap: 10px; position: relative; }
 .cv.poster .big3 > div { display: flex; align-items: baseline; gap: 10px; border-top: 2px solid currentColor; padding-top: 8px; }
