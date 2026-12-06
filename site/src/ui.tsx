@@ -16,20 +16,19 @@ export function FitText({ children, size, lines = 2, min = 10, className = "", s
   children: ReactNode; size?: string; lines?: number; min?: number; className?: string; style?: CSSProperties;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
+    const el = ref.current, box = inner.current;
+    if (!el || !box) return;
     let lastW = -1;
-    // Count the text's lines, not the box's height: some layouts stretch the box, and glyphs are
-    // taller than a tight line-height. Each line gives its own rect; new line = a clearly lower top.
-    const range = document.createRange();
+    // Count lines from layout, not from rects: offsetHeight and line-height ignore transforms, so the
+    // count is right even while the slide is still rotating in. The inner block holds just the text,
+    // so a stretched outer box (grids, flex) doesn't add lines.
     const fits = () => {
       if (el.scrollWidth > el.clientWidth + 1) return false; // a word sticks out
-      range.selectNodeContents(el);
-      const rects = [...range.getClientRects()].filter((r) => r.width > 0).sort((a, b) => a.top - b.top);
-      let n = 0, last = -Infinity;
-      for (const r of rects) if (r.top > last + r.height * 0.5) { n++; last = r.top; }
-      return n <= lines;
+      const cs = getComputedStyle(el);
+      const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2;
+      return Math.round(box.offsetHeight / lh) <= lines;
     };
     const fit = () => {
       lastW = el.clientWidth;
@@ -53,7 +52,7 @@ export function FitText({ children, size, lines = 2, min = 10, className = "", s
     ro.observe(el);
     return () => { alive = false; ro.disconnect(); };
   }, [children, size, lines, min]);
-  return <div ref={ref} className={`fitname ${className}`} style={style}>{children}</div>;
+  return <div ref={ref} className={`fitname ${className}`} style={style}><span ref={inner} className="fitin">{children}</span></div>;
 }
 
 /**

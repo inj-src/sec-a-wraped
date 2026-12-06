@@ -8,6 +8,8 @@ import react from "@astrojs/react";
 export default defineConfig({
   output: "static",
   base: process.env.BASE_PATH ?? "/",
+  // Absolute origin for link previews (og:image), e.g. SITE_URL=https://user.github.io
+  site: process.env.SITE_URL || undefined,
   integrations: [react()],
   server: { host: "127.0.0.1", port: 8766 },
   devToolbar: { enabled: false },

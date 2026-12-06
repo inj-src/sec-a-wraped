@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Award, Msg, Person, Site } from "./data";
 import { MONTHS, MONTHS_LONG, fmt, monthSeries, parseRoll } from "./data";
 import { Arrow, Avatar, Bubble, FitText, Swap, CountUp, Lightbox, MediaView, R, SharedMedia, SysLine, Tile, useReveal } from "./ui";
 import { AnimatePresence, motion } from "motion/react";
 import { Swiper, SwiperSlide } from "swiper/react";
+import * as Tooltip from "@radix-ui/react-tooltip";
 import { EffectCards, Mousewheel } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/effect-cards";
@@ -140,28 +141,47 @@ function Owners({ s }: { s: Site }) {
 }
 
 /** Hold a tile (~0.45 s) to open it; a tap or a scroll does nothing to it. */
-function useLongPress(onLong: () => void, ms = 450) {
+/** Press and hold calls `onLong`; a quick tap that didn't move calls `onTap`. */
+function useLongPress(onLong: () => void, onTap?: () => void, ms = 450) {
   const t = useRef(0), start = useRef<{ x: number; y: number } | null>(null);
   const cancel = () => { clearTimeout(t.current); start.current = null; };
   return {
     onPointerDown: (e: React.PointerEvent) => { start.current = { x: e.clientX, y: e.clientY }; t.current = window.setTimeout(() => { start.current = null; onLong(); }, ms); },
     onPointerMove: (e: React.PointerEvent) => { const s0 = start.current; if (s0 && Math.hypot(e.clientX - s0.x, e.clientY - s0.y) > 8) cancel(); },
-    onPointerUp: cancel, onPointerCancel: cancel, onPointerLeave: cancel,
+    onPointerUp: () => { const tap = !!start.current; cancel(); if (tap) onTap?.(); },
+    onPointerCancel: cancel, onPointerLeave: cancel,
     onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
   };
 }
 
 function MediaTile({ m, i, open, onOpen }: { m: Msg; i: number; open: boolean; onOpen: () => void }) {
-  const press = useLongPress(onOpen);
+  // A quick tap only explains the gesture: "Hold to view" for a moment, then it goes away.
+  const [tip, setTip] = useState(false);
+  const tipT = useRef(0);
+  useEffect(() => () => clearTimeout(tipT.current), []);
+  const showTip = () => { setTip(true); clearTimeout(tipT.current); tipT.current = window.setTimeout(() => setTip(false), 1600); };
+  const press = useLongPress(() => { setTip(false); onOpen(); }, showTip);
   const x = m.media[0];
   // While open, the picture lives in the lightbox; a same-shaped spacer keeps the grid still.
   return (
     <R i={i}>
-      <div className="mcell" role="button" tabIndex={0} aria-label={`Post by ${m.who}. Press and hold, or press Enter, to open`}
-        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } }} {...press}>
-        {open ? <div style={{ aspectRatio: x.w && x.h ? `${x.w} / ${x.h}` : "1" }} /> : <SharedMedia m={x} id={`media-${m.id}`} radius={16} />}
-        {x.type === "video" && !open && <span className="play" aria-hidden>▶</span>}
-      </div>
+      <Tooltip.Root open={tip && !open} onOpenChange={(v) => { if (!v) setTip(false); }}>
+        <Tooltip.Trigger asChild>
+          <div className="mcell" role="button" tabIndex={0} aria-label={`Post by ${m.who}. Press and hold, or press Enter, to open`}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } }} {...press}
+            // Radix closes a tooltip when its trigger is clicked; the tap is what opens this one.
+            onClick={(e) => e.preventDefault()}>
+            {open ? <div style={{ aspectRatio: x.w && x.h ? `${x.w} / ${x.h}` : "1" }} /> : <SharedMedia m={x} id={`media-${m.id}`} radius={16} />}
+            {x.type === "video" && !open && <span className="play" aria-hidden>▶</span>}
+          </div>
+        </Tooltip.Trigger>
+        <Tooltip.Portal>
+          <Tooltip.Content className="tip" side="top" sideOffset={6} collisionPadding={12}>
+            Hold to view
+            <Tooltip.Arrow className="tiparrow" width={10} height={5} />
+          </Tooltip.Content>
+        </Tooltip.Portal>
+      </Tooltip.Root>
     </R>
   );
 }
@@ -190,6 +210,7 @@ function TopMedia({ s, c }: { s: Site; c: Ctx }) {
     <>
       <div className="label" style={{ color: C.lime }}>Top images & videos</div>
       <Swap on={on} className="body h2" style={{ marginTop: 10 }} a={"Some posts said it without words…"} b={"The posts that got the most reactions."} />
+      <Tooltip.Provider delayDuration={0}>
       <motion.div layoutScroll className={`mscroll ${on ? "on" : ""}`} data-no-nav onPointerDown={() => setReading(true)} onWheel={() => setReading(true)}>
         <div className="mcols">
           {masonry([...top, ...vital]).map((col, k) => (
@@ -199,6 +220,7 @@ function TopMedia({ s, c }: { s: Site; c: Ctx }) {
           ))}
         </div>
       </motion.div>
+      </Tooltip.Provider>
       <AnimatePresence>{open && <Lightbox key={open.id} m={open} id={`media-${open.id}`} onClose={() => setOpen(null)} />}</AnimatePresence>
     </>
   );
@@ -316,6 +338,7 @@ function RoutineHero({ s }: { s: Site }) {
  * once it's all in, it becomes scrollable and holds the slide while someone reads.
  */
 const STREAM_START = 700;
+const MEDIA_WAIT = 4000;
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 type Gap = (m: Msg) => number;
 const streamMs = (list: Msg[], gap: Gap) => list.reduce((a, m) => a + gap(m), STREAM_START) + 4000;
@@ -323,9 +346,36 @@ const streamMs = (list: Msg[], gap: Gap) => list.reduce((a, m) => a + gap(m), ST
 function ChatStream({ list, c, gap, item }: { list: Msg[]; c: Ctx; gap: Gap; item: (m: Msg, i: number) => ReactNode }) {
   const [shown, setShown] = useState(() => (reducedMotion() ? list.length : 0));
   const box = useRef<HTMLDivElement>(null);
-  // Once everything is in, the list scrolls. Start at the bottom so nothing moves, and hold the
-  // slide as soon as someone touches or scrolls it, so it doesn't advance while they read.
-  const done = shown >= list.length;
+  // Media is fetched up front, and a message with media waits (up to MEDIA_WAIT) until its file is
+  // in, so pictures and videos slide in whole instead of as an empty box that fills in later.
+  // Videos are read into blob URLs: the browser's media cache can't be trusted to reuse a preload.
+  const [ready, setReady] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let live = true;
+    const urls: string[] = [];
+    const mark = (src: string, url = src) => { if (live) setReady((r) => ({ ...r, [src]: url })); };
+    list.flatMap((m) => m.media).forEach((x) => {
+      if (x.type === "video") {
+        fetch(x.src).then((r) => r.blob()).then((b) => { const u = URL.createObjectURL(b); urls.push(u); mark(x.src, u); }).catch(() => mark(x.src));
+      } else {
+        const img = new Image();
+        img.onload = img.onerror = () => mark(x.src);
+        img.src = x.src;
+      }
+    });
+    return () => { live = false; urls.forEach((u) => URL.revokeObjectURL(u)); };
+  }, [list]);
+  const shownList = useMemo(() => list.map((m) => (m.media.some((x) => ready[x.src] && ready[x.src] !== x.src)
+    ? { ...m, media: m.media.map((x) => ({ ...x, src: ready[x.src] ?? x.src })) } : m)), [list, ready]);
+  // Once everything is in (and the last entrance has played), the list scrolls. Start at the bottom
+  // so nothing moves, and hold the slide as soon as someone touches or scrolls it.
+  const all = shown >= list.length;
+  const [done, setDone] = useState(all);
+  useEffect(() => {
+    if (!all || done) return;
+    const t = setTimeout(() => setDone(true), 450);
+    return () => clearTimeout(t);
+  }, [all, done]);
   const [reading, setReading] = useState(false);
   useLayoutEffect(() => {
     const el = box.current;
@@ -338,15 +388,17 @@ function ChatStream({ list, c, gap, item }: { list: Msg[]; c: Ctx; gap: Gap; ite
   }, [done]);
   useEffect(() => c.hold(reading), [reading, c]);
   const engage = () => { if (done && !reading) setReading(true); };
+  const nextReady = shown < list.length && list[shown].media.every((x) => ready[x.src]);
+  const [waited, setWaited] = useState(false);
   useEffect(() => {
     if (shown >= list.length) return;
-    const t = setTimeout(() => setShown((k) => k + 1), shown === 0 ? STREAM_START : gap(list[shown - 1]));
+    if (!nextReady && !waited) {
+      const t = setTimeout(() => setWaited(true), MEDIA_WAIT);
+      return () => clearTimeout(t);
+    }
+    const t = setTimeout(() => { setWaited(false); setShown((k) => k + 1); }, shown === 0 ? STREAM_START : gap(list[shown - 1]));
     return () => clearTimeout(t);
-  }, [shown, list, gap]);
-  // Fetch images up front so they don't arrive as an empty box.
-  useEffect(() => {
-    list.flatMap((m) => m.media).forEach((x) => { if (x.type !== "video") new Image().src = x.src; });
-  }, [list]);
+  }, [shown, list, gap, nextReady, waited]);
   // The list is pinned to the bottom by layout (see .rstream), so the newest message is always
   // in view without scrolling. Here we only slide the list up by the new message's height.
   useLayoutEffect(() => {
@@ -364,7 +416,7 @@ function ChatStream({ list, c, gap, item }: { list: Msg[]; c: Ctx; gap: Gap; ite
       onPointerDown={engage} onWheel={engage} onTouchStart={engage}
       onLoadCapture={() => { const el = box.current; if (done && !reading && el) el.scrollTop = el.scrollHeight; }}>
       <div className="chain">
-        {list.slice(0, shown).map((m, i) => <div key={m.id} className="sin">{item(m, i)}</div>)}
+        {shownList.slice(0, shown).map((m, i) => <div key={m.id} className="sin">{item(m, i)}</div>)}
       </div>
     </div>
   );
@@ -411,7 +463,6 @@ function LarpCard({ m, n, total, color }: { m: Msg; n: number; total: number; co
 
 function Larp({ s, c }: { s: Site; c: Ctx }) {
   const all = s.group.larp;
-  const arafat = all.filter((m) => m.who.startsWith("Arafat")).length;
   const [reading, setReading] = useState(false);
   // The deal runs once. Loop mode moves slides around the DOM, and a moved node would replay it.
   const [dealt, setDealt] = useState(false);
@@ -441,7 +492,7 @@ function Larp({ s, c }: { s: Site; c: Ctx }) {
           ))}
         </Swiper>
       </div>
-      <div className="label larphint on">Swipe up or down · {arafat} of {all.length} by Arafat. Of course.</div>
+      <div className="label larphint on">Swipe up or down</div>
     </>
   );
 }
@@ -640,10 +691,12 @@ function PPeople({ p }: { p: Person }) {
 function PCard({ s, p, c }: { s: Site; p: Person; c: Ctx }) {
   useEffect(() => c.hold(true), [c]);
   return (
-    <CardStudio p={p} compact people={Object.values(s.people)} extra={(cur) => <>
-      <a className="btn ghost" href={`#/me/${cur.roll}`}>See more <Arrow /></a>
-      <button className="btn ghost icon" onClick={c.restart} aria-label="Watch again" title="Watch again">↺</button>
-    </>} />
+    <CardStudio p={p} compact people={Object.values(s.people)} extra={(cur) => (
+      <a className="rbtn" href={`#/me/${cur.roll}`} aria-label={`See more about ${cur.name}`}>
+        <span className="rico"><Arrow /></span>
+        <span className="rlab">See more</span>
+      </a>
+    )} />
   );
 }
 

@@ -77,7 +77,7 @@ export function Landing({ site }: { site: Site }) {
         </div>
         <div className="names" aria-hidden>{[...names, ...names].map((n, i) => <span key={i}>{n}</span>)}</div>
       </section>
-      <footer className="wrap footer">Private page for RUET CSE 23, Section A. Data from the group chat, {site.range}.</footer>
+      <footer className="wrap footer">Data from the group chat, {site.range}.</footer>
     </div>
   );
 }

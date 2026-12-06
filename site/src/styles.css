@@ -154,7 +154,16 @@ img, video { display: block; max-width: 100%; }
 .lbtext { font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 
 /* media grid */
-.mcell { position: relative; border-radius: 16px; overflow: hidden; background: #222; box-shadow: 4px 4px 0 color-mix(in srgb, var(--paper) 35%, transparent); -webkit-touch-callout: none; user-select: none; cursor: pointer; }
+.mcell { position: relative; border-radius: 16px; overflow: hidden; background: #1a1a1a; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.mcell img, .mcell video { background: none; }
+/* "Hold to view" on a tap: Radix Tooltip (what shadcn's Tooltip is built on), styled like shadcn's */
+.tip { z-index: 60; background: var(--paper); color: var(--ink); font-family: var(--text); font-weight: 600; font-size: 12px; line-height: 1; padding: 7px 11px; border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.35); transform-origin: var(--radix-tooltip-content-transform-origin); animation: tipin .16s cubic-bezier(.2,.8,.2,1); -webkit-user-select: none; user-select: none; }
+.tip[data-state="closed"] { animation: tipout .12s ease-in forwards; }
+.tiparrow { fill: var(--paper); }
+@keyframes tipin { from { opacity: 0; scale: .95; } }
+@keyframes tipout { to { opacity: 0; scale: .95; } }
+@media (prefers-reduced-motion: reduce) { .tip, .tip[data-state="closed"] { animation: none; } }
 /* whole picture, natural shape (masonry columns) */
 .mcell img, .mcell video { display: block; width: 100%; height: auto; -webkit-user-drag: none; pointer-events: none; }
 .mcell .play { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; color: #fff; text-shadow: 0 2px 10px #0008; }
@@ -222,14 +231,35 @@ img, video { display: block; max-width: 100%; }
 
 /* ---------- share card studio ---------- */
 .studio { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
-.studio.compact { flex: 1; margin-top: -18px; gap: 10px; }
+.studio.compact { flex: 1; position: relative; margin-top: -18px; gap: 0; }
 .studio .fit { display: grid; place-items: center; min-height: 0; min-width: 0; }
 .studio.compact .fit { flex: 1; }
-.studio .cstrip { flex: 1; min-height: 0; position: relative; touch-action: none; }
-.studio .cswiper { position: absolute; inset: 0 0 44px; overflow: visible; }
+/* cards swiped away leave under the top bar: clip at the strip's top edge only (peeks below stay) */
+/* the story's card feed: neighbours peek in above and below, faded out at the strip's edges */
+.studio .cstrip { flex: 1; min-height: 0; min-width: 0; position: relative; touch-action: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(transparent, #000 7%, #000 93%, transparent); }
+.studio .cswiper { position: absolute; inset: 0; }
 .studio .cswiper .swiper-slide { display: grid; }
+.studio .cscale { display: grid; min-height: 0; transition: transform .3s cubic-bezier(.2,.8,.2,1); will-change: transform; }
 .studio .cswiper .fit { height: 100%; }
-.studio .chint { text-align: center; opacity: .6; margin-top: -2px; }
+.studio.compact .smsg { position: absolute; left: 0; right: 0; bottom: 8%; text-align: center; pointer-events: none; }
+.studio.compact .smsg:not(:empty) { margin: 0 auto; width: fit-content; padding: 8px 12px; border-radius: 999px; background: var(--ink); color: var(--paper); }
+/* side rail: round buttons with a small label under each, stacked at the bottom right */
+.studio .rail { position: absolute; z-index: 2; left: calc(50% + var(--cw) / 2 + 6px); translate: -50% 0; bottom: calc((100% - var(--ch)) / 2 + 14px);
+  display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.rbtn { display: flex; flex-direction: column; align-items: center; gap: 5px; border: 0; padding: 0; background: none; color: inherit; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* dark glass so the buttons read on any card colour */
+.rbtn .rico { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: var(--paper); background: rgba(11,11,11,.62);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1.5px solid rgba(255,255,255,.28); box-shadow: 0 4px 14px rgba(0,0,0,.25); transition: transform .15s var(--ease), background-color .15s; }
+.rbtn .rico.swatch { border: 3px solid var(--paper); }
+.rbtn:hover .rico { background: rgba(11,11,11,.8); }
+.rbtn:active .rico { transform: scale(.9); }
+.rbtn:focus-visible { outline: none; }
+.rbtn:focus-visible .rico { outline: 2.5px solid var(--lime); outline-offset: 2px; }
+.rbtn:disabled { opacity: .6; cursor: default; }
+.rbtn .rlab { font-family: var(--mono); font-weight: 700; font-size: 9px; letter-spacing: .01em; text-transform: uppercase; white-space: nowrap;
+  color: var(--paper); background: rgba(11,11,11,.62); padding: 2px 5px; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { .studio .cscale, .rbtn .rico { transition: none; } }
 .studio:not(.compact) .fit { height: 640px; }
 .studio .ctl { display: flex; gap: 6px; justify-content: space-between; flex-wrap: wrap; }
 .studio.compact .ctl { flex-wrap: nowrap; align-items: center; }
@@ -246,7 +276,7 @@ img, video { display: block; max-width: 100%; }
 .studio .acts .btn { flex: 1 1 auto; padding: 0 14px; }
 .studio .acts .btn.icon { flex: 0 0 48px; padding: 0; font-size: 20px; }
 .smsg { min-height: 16px; font-size: 13px; font-weight: 600; opacity: 0.85; }
-@media (max-height: 700px) { .studio.compact .swatches .tname { display: none; } .studio.compact { gap: 8px; } }
+@media (max-height: 700px) { .studio .rail { gap: 8px; } .rbtn .rico { width: 40px; height: 40px; } .rbtn { gap: 3px; } }
 
 /* cards (laid out at 360 px, exported at 1080 px) */
 .cv-root { position: relative; }
@@ -363,6 +393,7 @@ img, video { display: block; max-width: 100%; }
 @media (prefers-reduced-motion: reduce) { .sin { animation: none; } }
 .avatar.gicon { width: 128px; height: 128px; object-fit: cover; padding: 0; }
 .fitname { overflow-wrap: normal; word-break: keep-all; hyphens: none; }
+.fitname > .fitin { display: block; }
 
 /* intro slide, after the group logo */
 .slide { isolation: isolate; }
@@ -408,7 +439,9 @@ img, video { display: block; max-width: 100%; }
 .ldeck { flex: 1 1 auto; min-height: 0; max-height: 420px; margin: auto 0 22px; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; touch-action: none; }
 /* the cards effect fans the pile out below the top card; leave room for it above the hint */
 .larpswiper { height: calc(100% - 44px); align-self: start; max-width: 100%; aspect-ratio: 5 / 7; overflow: visible; }
+/* Swiper's cards effect clips each slide; the deal flies the card in from outside its slide, so let it show */
 .larpswiper .swiper-slide { border-radius: 18px; }
+.larpswiper.swiper-cards .swiper-slide { overflow: visible; }
 /* the deal: each card flies in from below, bottom of the pile first */
 .ldeal { height: 100%; }
 .ldeck:not(.dealt) .ldeal { animation: ldeal .55s cubic-bezier(.22,1,.36,1) both; }
@@ -435,7 +468,7 @@ img, video { display: block; max-width: 100%; }
 @media (prefers-reduced-motion: reduce) { .ibg::before, .iword { animation: none !important; } }
 
 /* top images: scrollable masonry */
-.mscroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin-top: 16px; padding: 2px 4px 24px 0; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-y;
+.mscroll { -webkit-user-select: none; user-select: none; flex: 1 1 auto; min-height: 0; overflow-y: auto; margin-top: 16px; padding: 2px 4px 24px 0; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-y;
   -webkit-mask-image: linear-gradient(#000 calc(100% - 40px), transparent); mask-image: linear-gradient(#000 calc(100% - 40px), transparent); }
 .mscroll::-webkit-scrollbar { display: none; }
 .mcols { display: flex; gap: 10px; align-items: flex-start; }

@@ -247,11 +247,18 @@ ROUTINE_STREAM = [("e2XGJUbN5l", None), ("e24d8OR8Zq", None), ("e2-uwORfyr", Non
                   ("gcimke-wPk", "gcikQBcHgm"), ("gcoAiLBXDq", None)]
 # NEON's Jarvis reply and the last four (27 Nov to 5 Dec) removed at the admin's request
 stream = []
+NEON = "2303034"
 for t, md in ROUTINE_STREAM:
     o = msg(by_suffix(t))
     o.pop("reply", None)
     if md:
         o["media"] = media_of(by_suffix(md))
+    if t == "gcimke-wPk":
+        # The admin wants the "AABIR, update the routine" meme to come from NEON: NEON posts it,
+        # then Aabir answers with the rest of his message (minus "posting this before NEON does").
+        neon = {**o, "id": o["id"] + "-neon", "who": name(NEON), "pid": NEON, "text": ""}
+        o = {**o, "text": o["text"].split("NEON does. ", 1)[-1], "media": [], "reacts": [], "n": 0}
+        stream.append(neon)
     stream.append(o)
 # The ending: Aabir delivers the latest routine (27 Nov), captioned "here you go" at the admin's request.
 o = msg(by_suffix("iG8_i8ovB3"))
@@ -276,8 +283,8 @@ group["wave_end"] = msg(by_suffix(WAVE_END))
 # and promising big, no genuine messages. The iftar one must be on top of the deck, so it goes
 # first; the rest follow in date order.
 LARP_TOP = "IO0QUR-x"
-LARP_IDS = ["Rt_aiK7v", "tDL02_bu", "eMtBlERX", "NMFrEgyA", "TNDwOrlH", "c1IAeX1H", "8TulwIHZ",
-            "ySX9cBNb", "_R5d58zO", "6P6Xcrf2"]
+# cards 4, 5 and 7 (the weekly activities list, "amake je pabe", "next CG 4.00") cut at the admin's request
+LARP_IDS = ["Rt_aiK7v", "tDL02_bu", "TNDwOrlH", "8TulwIHZ", "ySX9cBNb", "_R5d58zO", "6P6Xcrf2"]
 larp_ids = [by_suffix(LARP_TOP)] + sorted((by_suffix(x) for x in LARP_IDS), key=lambda i: by_id[i][8])
 group["larp"] = []
 for mid in larp_ids:
