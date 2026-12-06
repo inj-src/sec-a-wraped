@@ -34,7 +34,9 @@ img, video { display: block; max-width: 100%; }
   .stage { background: var(--ink); }
   .frame { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; }
 }
-.slide { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 96px 24px 28px; }
+.slide { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 84px 24px 28px; }
+/* no eyebrow above the titles any more: the first thing on a slide sits right under the top bar */
+.slide > :first-child { margin-top: 0 !important; }
 .slide.enter { animation: slideIn 0.56s var(--ease) both; z-index: 2; }
 .slide.leave { z-index: 1; }
 @keyframes slideIn {
@@ -51,6 +53,12 @@ img, video { display: block; max-width: 100%; }
 .bar { flex: 1; height: 3px; border-radius: 2px; background: color-mix(in srgb, currentColor 28%, transparent); overflow: hidden; }
 .bar i { display: block; height: 100%; background: currentColor; width: 0; }
 .bar.done i { width: 100%; }
+/* "Next" that slides up when a slide has been waiting on the viewer for a while */
+.nextkick { position: absolute; z-index: 6; left: 50%; bottom: 22px; translate: -50% 0; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px; border: 0; border-radius: 999px;
+  font-family: var(--display); font-weight: 800; font-stretch: 110%; font-size: 17px; box-shadow: 0 10px 30px rgba(0,0,0,.25); cursor: pointer; animation: nextkick .5s var(--ease) both; }
+.nextkick:active { scale: .96; }
+@keyframes nextkick { from { opacity: 0; translate: -50% 140%; } }
+@media (prefers-reduced-motion: reduce) { .nextkick { animation: none; } }
 .topbar { position: absolute; top: 30px; left: 16px; right: 16px; z-index: 5; display: flex; align-items: center; justify-content: space-between; }
 .brand { display: flex; align-items: center; gap: 8px; }
 .pill { border: 1.5px solid currentColor; border-radius: 999px; padding: 6px 12px; background: transparent; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
@@ -153,7 +161,7 @@ img, video { display: block; max-width: 100%; }
 .lbtext { font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 
 /* media grid */
-.mcell { position: relative; border-radius: 16px; overflow: hidden; background: #1a1a1a; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.mcell { position: relative; border-radius: 16px; overflow: hidden; background: #1a1a1a; border: 3px solid var(--lime); -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
 .mcell img, .mcell video { background: none; }
 /* "Hold to view" on a tap: Radix Tooltip (what shadcn's Tooltip is built on), styled like shadcn's */
 .tip { z-index: 60; background: var(--paper); color: var(--ink); font-family: var(--text); font-weight: 600; font-size: 12px; line-height: 1; padding: 7px 11px; border-radius: 8px;

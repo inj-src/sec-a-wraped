@@ -151,7 +151,10 @@ function useLongPress(onLong: () => void, onTap?: () => void, ms = 450) {
   };
 }
 
-function MediaTile({ m, i, open, onOpen }: { m: Msg; i: number; open: boolean; onOpen: () => void }) {
+// Each tile gets a bold border from the palette, in post order, so neighbours never match.
+const TILE_RING = [C.lime, C.pink, C.cobalt, C.tangerine, C.lilac, C.green];
+
+function MediaTile({ m, i, ring, open, onOpen }: { m: Msg; i: number; ring: string; open: boolean; onOpen: () => void }) {
   // A quick tap only explains the gesture: "Hold to view" for a moment, then it goes away.
   const [tip, setTip] = useState(false);
   const tipT = useRef(0);
@@ -164,11 +167,11 @@ function MediaTile({ m, i, open, onOpen }: { m: Msg; i: number; open: boolean; o
     <R i={i}>
       <Tooltip.Root open={tip && !open} onOpenChange={(v) => { if (!v) setTip(false); }}>
         <Tooltip.Trigger asChild>
-          <div className="mcell" role="button" tabIndex={0} aria-label={`Post by ${m.who}. Press and hold, or press Enter, to open`}
+          <div className="mcell" style={{ borderColor: ring }} role="button" tabIndex={0} aria-label={`Post by ${m.who}. Press and hold, or press Enter, to open`}
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } }} {...press}
             // Radix closes a tooltip when its trigger is clicked; the tap is what opens this one.
             onClick={(e) => e.preventDefault()}>
-            {open ? <div style={{ aspectRatio: x.w && x.h ? `${x.w} / ${x.h}` : "1" }} /> : <SharedMedia m={x} id={`media-${m.id}`} radius={16} />}
+            {open ? <div style={{ aspectRatio: x.w && x.h ? `${x.w} / ${x.h}` : "1" }} /> : <SharedMedia m={x} id={`media-${m.id}`} radius={13} />}
             {x.type === "video" && !open && <span className="play" aria-hidden>▶</span>}
           </div>
         </Tooltip.Trigger>
@@ -197,7 +200,6 @@ function masonry(list: Msg[]) {
 }
 
 function TopMedia({ s, c }: { s: Site; c: Ctx }) {
-  const on = useReveal(2400);
   const [open, setOpen] = useState<Msg | null>(null);
   const [reading, setReading] = useState(false);
   const top = s.group.top_media.slice(0, 6);
@@ -205,13 +207,13 @@ function TopMedia({ s, c }: { s: Site; c: Ctx }) {
   useEffect(() => c.hold(!!open || reading), [open, reading, c]);
   return (
     <>
-      <Swap on={on} className="body h2" style={{ marginTop: 10 }} a={"Some posts said it without words…"} b={"The posts that got the most reactions."} />
+      <div className="body h2">The posts that got the most reactions.</div>
       <Tooltip.Provider delayDuration={0}>
-      <motion.div layoutScroll className={`mscroll ${on ? "on" : ""}`} data-no-nav onPointerDown={() => setReading(true)} onWheel={() => setReading(true)}>
+      <motion.div layoutScroll className="mscroll on" data-no-nav onPointerDown={() => setReading(true)} onWheel={() => setReading(true)}>
         <div className="mcols">
           {masonry([...top, ...vital]).map((col, k) => (
             <div key={k} className="mcol">
-              {col.map(({ m, i }) => <MediaTile key={m.id} m={m} i={Math.min(i, 7)} open={open?.id === m.id} onOpen={() => setOpen(m)} />)}
+              {col.map(({ m, i }) => <MediaTile key={m.id} m={m} i={Math.min(i, 7)} ring={TILE_RING[i % TILE_RING.length]} open={open?.id === m.id} onOpen={() => setOpen(m)} />)}
             </div>
           ))}
         </div>
