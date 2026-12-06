@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Award, Msg, Person, Site } from "./data";
 import { MONTHS, MONTHS_LONG, fmt, monthSeries, parseRoll } from "./data";
 import { Arrow, Avatar, Bubble, FitText, Swap, CountUp, Lightbox, MediaView, R, SharedMedia, SysLine, Tile, useReveal } from "./ui";
@@ -167,7 +167,7 @@ function MediaTile({ m, i, ring, open, onOpen }: { m: Msg; i: number; ring: stri
     <R i={i}>
       <Tooltip.Root open={tip && !open} onOpenChange={(v) => { if (!v) setTip(false); }}>
         <Tooltip.Trigger asChild>
-          <div className="mcell" style={{ borderColor: ring }} role="button" tabIndex={0} aria-label={`Post by ${m.who}. Press and hold, or press Enter, to open`}
+          <div className="mcell" style={{ "--ring": ring } as CSSProperties} role="button" tabIndex={0} aria-label={`Post by ${m.who}. Press and hold, or press Enter, to open`}
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } }} {...press}
             // Radix closes a tooltip when its trigger is clicked; the tap is what opens this one.
             onClick={(e) => e.preventDefault()}>
