@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Award, Msg, Person, Site } from "./data";
 import { MONTHS, MONTHS_LONG, fmt, monthSeries, parseRoll } from "./data";
 import { Arrow, Avatar, Bubble, FitText, Swap, CountUp, Lightbox, MediaView, R, SharedMedia, SysLine, Tile, useReveal } from "./ui";
@@ -316,6 +316,7 @@ function RoutineHero({ s }: { s: Site }) {
  * once it's all in, it becomes scrollable and holds the slide while someone reads.
  */
 const STREAM_START = 700;
+const MEDIA_WAIT = 4000;
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 type Gap = (m: Msg) => number;
 const streamMs = (list: Msg[], gap: Gap) => list.reduce((a, m) => a + gap(m), STREAM_START) + 4000;
@@ -323,9 +324,36 @@ const streamMs = (list: Msg[], gap: Gap) => list.reduce((a, m) => a + gap(m), ST
 function ChatStream({ list, c, gap, item }: { list: Msg[]; c: Ctx; gap: Gap; item: (m: Msg, i: number) => ReactNode }) {
   const [shown, setShown] = useState(() => (reducedMotion() ? list.length : 0));
   const box = useRef<HTMLDivElement>(null);
-  // Once everything is in, the list scrolls. Start at the bottom so nothing moves, and hold the
-  // slide as soon as someone touches or scrolls it, so it doesn't advance while they read.
-  const done = shown >= list.length;
+  // Media is fetched up front, and a message with media waits (up to MEDIA_WAIT) until its file is
+  // in, so pictures and videos slide in whole instead of as an empty box that fills in later.
+  // Videos are read into blob URLs: the browser's media cache can't be trusted to reuse a preload.
+  const [ready, setReady] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let live = true;
+    const urls: string[] = [];
+    const mark = (src: string, url = src) => { if (live) setReady((r) => ({ ...r, [src]: url })); };
+    list.flatMap((m) => m.media).forEach((x) => {
+      if (x.type === "video") {
+        fetch(x.src).then((r) => r.blob()).then((b) => { const u = URL.createObjectURL(b); urls.push(u); mark(x.src, u); }).catch(() => mark(x.src));
+      } else {
+        const img = new Image();
+        img.onload = img.onerror = () => mark(x.src);
+        img.src = x.src;
+      }
+    });
+    return () => { live = false; urls.forEach((u) => URL.revokeObjectURL(u)); };
+  }, [list]);
+  const shownList = useMemo(() => list.map((m) => (m.media.some((x) => ready[x.src] && ready[x.src] !== x.src)
+    ? { ...m, media: m.media.map((x) => ({ ...x, src: ready[x.src] ?? x.src })) } : m)), [list, ready]);
+  // Once everything is in (and the last entrance has played), the list scrolls. Start at the bottom
+  // so nothing moves, and hold the slide as soon as someone touches or scrolls it.
+  const all = shown >= list.length;
+  const [done, setDone] = useState(all);
+  useEffect(() => {
+    if (!all || done) return;
+    const t = setTimeout(() => setDone(true), 450);
+    return () => clearTimeout(t);
+  }, [all, done]);
   const [reading, setReading] = useState(false);
   useLayoutEffect(() => {
     const el = box.current;
@@ -338,15 +366,17 @@ function ChatStream({ list, c, gap, item }: { list: Msg[]; c: Ctx; gap: Gap; ite
   }, [done]);
   useEffect(() => c.hold(reading), [reading, c]);
   const engage = () => { if (done && !reading) setReading(true); };
+  const nextReady = shown < list.length && list[shown].media.every((x) => ready[x.src]);
+  const [waited, setWaited] = useState(false);
   useEffect(() => {
     if (shown >= list.length) return;
-    const t = setTimeout(() => setShown((k) => k + 1), shown === 0 ? STREAM_START : gap(list[shown - 1]));
+    if (!nextReady && !waited) {
+      const t = setTimeout(() => setWaited(true), MEDIA_WAIT);
+      return () => clearTimeout(t);
+    }
+    const t = setTimeout(() => { setWaited(false); setShown((k) => k + 1); }, shown === 0 ? STREAM_START : gap(list[shown - 1]));
     return () => clearTimeout(t);
-  }, [shown, list, gap]);
-  // Fetch images up front so they don't arrive as an empty box.
-  useEffect(() => {
-    list.flatMap((m) => m.media).forEach((x) => { if (x.type !== "video") new Image().src = x.src; });
-  }, [list]);
+  }, [shown, list, gap, nextReady, waited]);
   // The list is pinned to the bottom by layout (see .rstream), so the newest message is always
   // in view without scrolling. Here we only slide the list up by the new message's height.
   useLayoutEffect(() => {
@@ -364,7 +394,7 @@ function ChatStream({ list, c, gap, item }: { list: Msg[]; c: Ctx; gap: Gap; ite
       onPointerDown={engage} onWheel={engage} onTouchStart={engage}
       onLoadCapture={() => { const el = box.current; if (done && !reading && el) el.scrollTop = el.scrollHeight; }}>
       <div className="chain">
-        {list.slice(0, shown).map((m, i) => <div key={m.id} className="sin">{item(m, i)}</div>)}
+        {shownList.slice(0, shown).map((m, i) => <div key={m.id} className="sin">{item(m, i)}</div>)}
       </div>
     </div>
   );
@@ -411,7 +441,6 @@ function LarpCard({ m, n, total, color }: { m: Msg; n: number; total: number; co
 
 function Larp({ s, c }: { s: Site; c: Ctx }) {
   const all = s.group.larp;
-  const arafat = all.filter((m) => m.who.startsWith("Arafat")).length;
   const [reading, setReading] = useState(false);
   // The deal runs once. Loop mode moves slides around the DOM, and a moved node would replay it.
   const [dealt, setDealt] = useState(false);
@@ -441,7 +470,7 @@ function Larp({ s, c }: { s: Site; c: Ctx }) {
           ))}
         </Swiper>
       </div>
-      <div className="label larphint on">Swipe up or down · {arafat} of {all.length} by Arafat. Of course.</div>
+      <div className="label larphint on">Swipe up or down</div>
     </>
   );
 }

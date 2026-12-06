@@ -440,7 +440,9 @@ img, video { display: block; max-width: 100%; }
 .ldeck { flex: 1 1 auto; min-height: 0; max-height: 420px; margin: auto 0 22px; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; touch-action: none; }
 /* the cards effect fans the pile out below the top card; leave room for it above the hint */
 .larpswiper { height: calc(100% - 44px); align-self: start; max-width: 100%; aspect-ratio: 5 / 7; overflow: visible; }
+/* Swiper's cards effect clips each slide; the deal flies the card in from outside its slide, so let it show */
 .larpswiper .swiper-slide { border-radius: 18px; }
+.larpswiper.swiper-cards .swiper-slide { overflow: visible; }
 /* the deal: each card flies in from below, bottom of the pile first */
 .ldeal { height: 100%; }
 .ldeck:not(.dealt) .ldeal { animation: ldeal .55s cubic-bezier(.22,1,.36,1) both; }
