@@ -5,7 +5,7 @@
 """Build the data for the Wrapped site → site/public/data/site.json (+ copies the media it uses).
 
 Reads Postgres, data/analysis/{stats,label_boards,people}.json, the Haiku labels, data/picks.json and
-data/media. Output stays under site/public/{data,media}, which is gitignored (private chat content).
+data/media. Output goes to site/public/{data,media}, which is committed so GitHub Pages can build the site.
 
 Usage: uv run analysis/export_site.py
 """
@@ -14,14 +14,13 @@ import json
 import math
 import os
 import re
-import shutil
 import statistics
 from collections import Counter, defaultdict
 from datetime import timedelta, timezone
 
 import psycopg
 import subprocess
-from PIL import Image
+from PIL import Image, ImageOps
 import unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -111,23 +110,50 @@ def dims(path, video=False):
         return None
 
 
+# What ships is sized for the screen, not the original: pictures become WebP no larger than the site
+# shows them (a full-screen photo on a 3x phone; avatars top out at 88 css px), and videos lose the
+# audio track the site never plays and get their index up front so they can start before they finish.
+PHOTO_MAX, AVATAR_MAX = 1280, 256
+
+
+def fresh(src, dst):
+    return os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(src)
+
+
+def ship_picture(src, dst, max_side, quality=80):
+    """Write src to dst as WebP, scaled down to max_side; returns the shipped (w, h)."""
+    with Image.open(src) as im:
+        im = ImageOps.exif_transpose(im)
+        im.thumbnail((max_side, max_side), Image.LANCZOS)
+        if not fresh(src, dst):
+            alpha = "A" in im.getbands() or "transparency" in im.info
+            im.convert("RGBA" if alpha else "RGB").save(dst, "WEBP", quality=quality, method=6)
+        return im.size
+
+
+def ship_video(src, dst):
+    if not fresh(src, dst):
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src, "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "30",
+                        "-vf", "scale='min(720,iw)':-2", "-pix_fmt", "yuv420p", "-movflags", "+faststart", dst],
+                       check=True, timeout=600)
+    return dims(dst, video=True)
+
+
 def media_of(mid, kinds=("photo", "sticker")):
     out = []
     for x in media_index.get(mid, []):
         if x.get("kind") in kinds:
-            o = {"type": "sticker" if x["kind"] == "sticker" else "image", "src": "media/" + x["file"]}
-            d = dims(os.path.join(ROOT, "data", "media", x["file"]))
-            if d:
-                o["w"], o["h"] = d
-            out.append(o)
-            used_media.add(("", x["file"]))
+            name = os.path.splitext(x["file"])[0] + ".webp"
+            w, h = ship_picture(os.path.join(ROOT, "data", "media", x["file"]), os.path.join(OUT, "media", name), PHOTO_MAX)
+            out.append({"type": "sticker" if x["kind"] == "sticker" else "image", "src": "media/" + name, "w": w, "h": h})
+            used_media.add(name)
     for f in videos.get(mid, []):
         o = {"type": "video", "src": "media/" + f}
-        d = dims(os.path.join(ROOT, "data", "media", "videos", f), video=True)
+        d = ship_video(os.path.join(ROOT, "data", "media", "videos", f), os.path.join(OUT, "media", f))
         if d:
             o["w"], o["h"] = d
         out.append(o)
-        used_media.add(("videos", f))
+        used_media.add(f)
     return out
 
 
@@ -496,24 +522,24 @@ group["daily"] = {d: len(ms) for d, ms in sorted(day_msgs.items()) if d >= "2026
 avatars = {}
 os.makedirs(os.path.join(OUT, "media", "avatars"), exist_ok=True)
 for f in glob.glob(os.path.join(ROOT, "data", "media", "avatars", "*")):
-    cid, ext = os.path.splitext(os.path.basename(f))
+    cid = os.path.splitext(os.path.basename(f))[0]
     pid = P(cid)
     if pid.startswith("acct:"):
         continue
-    shutil.copy2(f, os.path.join(OUT, "media", "avatars", pid + ext))
-    avatars[pid] = f"media/avatars/{pid}{ext}"
-# the group photo (square crop of the original artwork), for the intro slide
-shutil.copy2(os.path.join(ROOT, "data", "media", "group_icon.jpg"), os.path.join(OUT, "media", "group_icon.jpg"))
+    ship_picture(f, os.path.join(OUT, "media", "avatars", pid + ".webp"), AVATAR_MAX, quality=82)
+    avatars[pid] = f"media/avatars/{pid}.webp"
 
 site = {"title": "SEC A Wrapped 2026", "group_name": "RUET CSE 23 (SEC A)", "group": group, "awards": awards, "people": cards,
         "avatars": avatars, "range": "1 Jan to 5 Dec 2026"}
 
 # ---- write ---------------------------------------------------------------------------------------
-for sub, f in used_media:
-    src = os.path.join(ROOT, "data", "media", sub, f)
-    dst = os.path.join(OUT, "media", f)
-    if not os.path.exists(dst):
-        shutil.copy2(src, dst)
+# site/public/media is committed for GitHub Pages: drop anything the site no longer points at
+# (some media is trimmed after media_of() runs, so read the paths off the final site object)
+keep = set(re.findall(r'"(media/[^"]+)"', json.dumps(site, ensure_ascii=False)))
+for d in ("media", "media/avatars"):
+    for f in os.listdir(os.path.join(OUT, d)):
+        if os.path.isfile(os.path.join(OUT, d, f)) and f"{d}/{f}" not in keep:
+            os.remove(os.path.join(OUT, d, f))
 json.dump(site, open(os.path.join(OUT, "data", "site.json"), "w"), ensure_ascii=False)
 print(json.dumps({"people": len(cards), "media": len(used_media), "awards": len(awards),
                   "archetypes": Counter(c["archetype"]["key"] for c in cards.values()),

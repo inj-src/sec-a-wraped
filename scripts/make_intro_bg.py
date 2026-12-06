@@ -59,6 +59,7 @@ noise = mono * patch.std() * 0.8 + chroma * patch.std(0) * 0.45
 lum = cv2.cvtColor(np.clip(img, 0, 255).astype(np.uint8), cv2.COLOR_BGR2GRAY).astype(np.float32)[..., None]
 img = img + noise * np.clip(lum / lum_patch, 0.08, 1.3)
 
-dst = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "site", "public", "intro-bg.jpg")
-cv2.imwrite(dst, np.clip(img, 0, 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 88])
+# WebP: about 40% lighter than the old q88 JPEG for the same grain
+dst = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "site", "public", "intro-bg.webp")
+cv2.imwrite(dst, np.clip(img, 0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 80])
 print(dst)

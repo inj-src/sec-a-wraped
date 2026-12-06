@@ -80,7 +80,38 @@ export async function loadSite(): Promise<Site> {
   if (!r.ok) throw new Error("site.json missing: run `npm run data`");
   const s: Site = await r.json();
   Object.assign(AVATARS, s.avatars ?? {});
+  preloadMedia(s);
   return s;
+}
+
+/** Media paths in the order the story reaches them, so the next slide's files are usually cached already. */
+function mediaInStoryOrder(s: Site): string[] {
+  const g = s.group;
+  const found: string[] = ["intro-bg.webp"];
+  const walk = (o: unknown) => {
+    if (typeof o === "string") { if (o.startsWith("media/")) found.push(o); }
+    else if (Array.isArray(o)) o.forEach(walk);
+    else if (o && typeof o === "object") Object.values(o).forEach(walk);
+  };
+  [g.top_media, g.vital_media, g.wave, g.wave_end, g.routine, g.larp, g.quiz].forEach(walk);
+  found.push(...Object.values(s.avatars ?? {}));
+  return [...new Set(found)];
+}
+
+/** Warm the HTTP cache in the background, a few files at a time, once the first screen has settled.
+ *  Skipped when the visitor has asked to save data or is on a very slow connection. */
+function preloadMedia(s: Site) {
+  const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  if (net?.saveData || /(^|-)2g$/.test(net?.effectiveType ?? "")) return;
+  const queue = mediaInStoryOrder(s);
+  const one = (src: string) =>
+    src.endsWith(".mp4")
+      ? fetch(src).then((r) => r.blob()).then(() => undefined, () => undefined)
+      : new Promise<void>((done) => { const im = new Image(); im.onload = im.onerror = () => done(); im.src = src; });
+  const lane = async () => { for (let src = queue.shift(); src; src = queue.shift()) await one(src); };
+  const start = () => { for (let i = 0; i < 3; i++) lane(); };
+  if ("requestIdleCallback" in window) requestIdleCallback(start, { timeout: 1500 });
+  else setTimeout(start, 600);
 }
 
 /** "43", "043" and "2303043" all mean roll 2303043. */

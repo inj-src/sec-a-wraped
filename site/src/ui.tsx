@@ -142,7 +142,7 @@ export function MediaView({ m, onOpen }: { m: Media; onOpen?: () => void }) {
   const size = m.w && m.h ? { width: m.w, height: m.h } : {};
   const loaded = (e: SyntheticEvent<HTMLImageElement | HTMLVideoElement>) => e.currentTarget.classList.add("ld");
   if (m.type === "video") return <video src={m.src} muted playsInline preload="metadata" onClick={onOpen} onLoadedData={loaded} className="fadein" {...size} />;
-  return <img src={m.src} alt="" className={`fadein${m.type === "sticker" ? " sticker" : ""}`} onClick={onOpen} onLoad={loaded} {...size} />;
+  return <img src={m.src} alt="" decoding="async" className={`fadein${m.type === "sticker" ? " sticker" : ""}`} onClick={onOpen} onLoad={loaded} {...size} />;
 }
 
 const AV_BG = ["#FF4FB0", "#2E3BFF", "#FF6A1F", "#39D353", "#C9B3FF", "#D4FF3F"];

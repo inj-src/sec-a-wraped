@@ -469,7 +469,7 @@ img, video { display: block; max-width: 100%; }
 
 /* intro: the artwork's spheres and grain (scripts/make_intro_bg.py), drifting very slowly */
 .ibg { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
-.ibg::before { content: ""; position: absolute; inset: 0; background: url("/intro-bg.jpg") center / cover no-repeat; animation: ibgdrift 24s ease-in-out infinite alternate; }
+.ibg::before { content: ""; position: absolute; inset: 0; background: url("/intro-bg.webp") center / cover no-repeat; animation: ibgdrift 24s ease-in-out infinite alternate; }
 @keyframes ibgdrift { from { scale: 1.04; } to { scale: 1.1; translate: -1.5% -1%; } }
 .iword { font-size: 13cqw; line-height: .9; margin-top: 10px; letter-spacing: -.01em; color: var(--paper);
   text-shadow: 0 2px 18px #0006; animation: ifade .9s var(--ease) both; }
