@@ -20,6 +20,7 @@ from collections import Counter, defaultdict
 from datetime import timedelta, timezone
 
 import psycopg
+import unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 A = os.path.join(ROOT, "data", "analysis")
@@ -201,8 +202,8 @@ ROUTINE_VERSIONS = ["2026-06-21", "2026-07-05", "2026-07-14", "2026-07-24", "202
 # (text message, optional media message posted alongside it). No routine images: the meme and the video only.
 ROUTINE_STREAM = [("e2XGJUbN5l", None), ("e24d8OR8Zq", None), ("e2-uwORfyr", None), ("e2-15WCfLJ", None),
                   ("fYJ0_yEmG5", None), ("fkyx1duUMI", None), ("fwLSGLKSEB", "fwLSPs25eH"),
-                  ("gcimke-wPk", "gcikQBcHgm"), ("gcit_YlD-b", "gcitXOAyla"), ("gcoAiLBXDq", None),
-                  ("iG7nXEWXXi", None), ("iG9BnppTAv", None), ("iHSVqo4qpu", None), ("iRccmxXmBw", None)]
+                  ("gcimke-wPk", "gcikQBcHgm"), ("gcoAiLBXDq", None)]
+# NEON's Jarvis reply and the last four (27 Nov to 5 Dec) removed at the admin's request
 stream = []
 for t, md in ROUTINE_STREAM:
     o = msg(by_suffix(t))
@@ -210,6 +211,11 @@ for t, md in ROUTINE_STREAM:
     if md:
         o["media"] = media_of(by_suffix(md))
     stream.append(o)
+# The ending: Aabir delivers the latest routine (27 Nov), captioned "here you go" at the admin's request.
+o = msg(by_suffix("iG8_i8ovB3"))
+o["text"] = "here you go"
+o["media"] = o["media"][:1]
+stream.append(o)
 hero = [msg(by_suffix(x)) for x in ("gbL_Q-Zavi", "gRpcJy68em")]
 for o in hero:
     o.pop("reply", None)
@@ -220,6 +226,16 @@ group["routine"] = {"versions": ROUTINE_VERSIONS, "changes": len(ROUTINE_VERSION
 LARP_DROP = ("১৩৭ পেজের", "ভাই আর বোনেরা")  # the two January ones, dropped at the admin's request
 larp_ids = [v["id"] for v in picks.values() if v.get("type") == "moment" and v.get("list") == "Larp hall of fame"
             and not any(d in (by_id[v["id"]][3] or "") for d in LARP_DROP)]
+# more from the larp scan, added for the card stack (quiz lines and the CRs' real notices left out)
+LARP_EXTRA = ["জেনারেটরের আর্মেচার ঘোরাতে গিয়ে", "সম্প্রতি পাওয়া খবরে জানা গেছে", "toder crest design korlam",
+              "khatay eee likha ache eitai proman", "6 mash e bsc sesh kora possible", "Unofficial Muri Party",
+              "ami 99% sure bellman", "আমাদের মার্কেটিং টিমের জন্য একজন লাগবে"]
+NFC = lambda x: unicodedata.normalize("NFC", x or "")
+for t in LARP_EXTRA:
+    hit = [m[0] for m in chat if NFC(t) in NFC(m[3]) and not m[5]]
+    assert hit, f"larp extra not found: {t}"
+    if hit[0] not in larp_ids:
+        larp_ids.append(hit[0])
 group["larp"] = []
 for mid in sorted(larp_ids, key=lambda i: by_id[i][8]):
     o = msg(mid)

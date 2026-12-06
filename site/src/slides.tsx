@@ -3,6 +3,10 @@ import type { Award, Msg, Person, Site } from "./data";
 import { MONTHS, MONTHS_LONG, fmt, monthSeries, parseRoll } from "./data";
 import { Arrow, Avatar, Bubble, FitText, Swap, CountUp, Lightbox, MediaView, R, SysLine, Tile, useReveal } from "./ui";
 import { CardStudio } from "./Card";
+import { Swiper, SwiperSlide } from "swiper/react";
+import { EffectCards, Mousewheel } from "swiper/modules";
+import "swiper/css";
+import "swiper/css/effect-cards";
 
 export type Ctx = {
   next: () => void;
@@ -316,7 +320,8 @@ function RoutineStream({ s, c }: { s: Site; c: Ctx }) {
       <div className="label">Aabir, update the routine</div>
       <div className="display" style={{ fontSize: "10cqw", marginTop: 12 }}>The chat, every time.</div>
       <div className={`rstream${done ? " done" : ""}`} ref={box} aria-live="polite" data-no-nav={done || undefined}
-        onPointerDown={engage} onWheel={engage} onTouchStart={engage}>
+        onPointerDown={engage} onWheel={engage} onTouchStart={engage}
+        onLoadCapture={() => { const el = box.current; if (done && !reading && el) el.scrollTop = el.scrollHeight; }}>
         <div className="chain">
           {list.slice(0, shown).map((m, i) => (
             <div key={m.id} className="sin"><Bubble m={m} compact time={i === 0 || m.t.slice(0, 6) !== list[i - 1].t.slice(0, 6)} /></div>
@@ -327,24 +332,37 @@ function RoutineStream({ s, c }: { s: Site; c: Ctx }) {
   );
 }
 
-// Up to three moments per slide (without the English glosses three fit on a short phone).
-export const LARP_PER_SLIDE = 3;
-function Larp({ s, part }: { s: Site; part: number }) {
-  const on = useReveal(part === 0 ? 2600 : 400);
+/**
+ * Larp hall of fame as a vertical card stack (Swiper's cards effect, turned upright). The cards
+ * land one at a time, oldest first, so the newest ends on top; swiping down digs to older ones.
+ */
+const LARP_CARD = [C.paper, C.lime, C.pink, C.lilac, C.tangerine, "#7AD6AE"];
+function Larp({ s, c }: { s: Site; c: Ctx }) {
+  const on = useReveal();
   const all = s.group.larp;
-  const list = all.slice(part * LARP_PER_SLIDE, (part + 1) * LARP_PER_SLIDE);
-  const last = (part + 1) * LARP_PER_SLIDE >= all.length;
   const arafat = all.filter((m) => m.who.startsWith("Arafat")).length;
+  const [reading, setReading] = useState(false);
+  useEffect(() => c.hold(reading), [reading, c]);
   return (
     <>
-      <div className="label">Larp hall of fame {part ? `· part ${part + 1}` : ""}</div>
-      {part === 0
-        ? <Swap on={on} className="body h" style={{ marginTop: 10 }} a="Some messages were a little too bold to skip…" b="Big talk, zero proof." />
-        : <div className="body h" style={{ marginTop: 10 }}>{last ? `${arafat} of ${all.length} entries: Arafat. Of course.` : "The confidence did not drop."}</div>}
-      <div className={on ? "on" : ""} style={{ marginTop: 18, display: "grid", gap: 14 }}>
-        {list.map((m, i) => <R i={i + 1} key={m.id}><Bubble m={m} clamp={150} showMedia={false} /></R>)}
+      <div className="label">Larp hall of fame · {all.length} entries</div>
+      <Swap on={on} className="body h" style={{ marginTop: 10 }} a="Some messages were a little too bold to skip…" b="Big talk, zero proof." />
+      <div className="larpstack" data-no-nav onPointerDown={() => setReading(true)} onWheel={() => setReading(true)}>
+        {on && (
+          <Swiper modules={[EffectCards, Mousewheel]} effect="cards" direction="vertical" initialSlide={all.length - 1}
+            grabCursor mousewheel cardsEffect={{ perSlideOffset: 10, perSlideRotate: 2, slideShadows: false }} className="larpswiper">
+            {all.map((m, i) => (
+              <SwiperSlide key={m.id}>
+                <div className="lcard" style={{ background: LARP_CARD[i % LARP_CARD.length], animationDelay: `${i * 170}ms` }}>
+                  <div className="label lnum">{i + 1} / {all.length}</div>
+                  <Bubble m={m} clamp={230} showMedia={false} />
+                </div>
+              </SwiperSlide>
+            ))}
+          </Swiper>
+        )}
       </div>
-      <div className="grow" />
+      <div className={`label larphint${on ? " on" : ""}`}>Swipe down for older ones · {arafat} of {all.length} by Arafat. Of course.</div>
     </>
   );
 }
@@ -568,8 +586,7 @@ export function buildSlides(s: Site, person: Person | null): Slide[] {
     { id: "routine", bg: C.ink, duration: 9000, render: () => <RoutineCount s={s} /> },
     { id: "routine-hero", bg: C.lime, duration: 10000, render: () => <RoutineHero s={s} /> },
     { id: "routine-stream", bg: C.lilac, duration: routineStreamMs(s), render: (c) => <RoutineStream s={s} c={c} /> },
-    ...Array.from({ length: Math.ceil(s.group.larp.length / LARP_PER_SLIDE) }, (_, k): Slide => (
-      { id: `larp-${k + 1}`, bg: C.green, duration: k === 0 ? 12000 : 10000, render: () => <Larp s={s} part={k} /> })),
+    { id: "larp", bg: C.green, duration: 2600 + s.group.larp.length * 170 + 9000, render: (c) => <Larp s={s} c={c} /> },
     ...s.group.quiz.map((_, n): Slide => ({ id: `quiz-${n}`, bg: [C.tangerine, C.cobalt, C.pink][n % 3], duration: Infinity, render: (c) => <Quiz s={s} n={n} c={c} /> })),
     { id: "awards", bg: C.ink, duration: 4000, render: () => <AwardsIntro s={s} /> },
     ...(() => {

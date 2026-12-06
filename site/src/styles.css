@@ -431,3 +431,15 @@ img, video { display: block; max-width: 100%; }
 .swap.on .sa { opacity: 0; translate: 0 -12px; filter: blur(4px); }
 .swap.on .sb { opacity: 1; translate: 0 0; transition-delay: .22s; }
 @media (prefers-reduced-motion: reduce) { .swap > span { transition: none; } }
+
+/* larp card stack */
+.larpstack { flex: 0 1 380px; min-height: 0; margin: auto 0; padding: 26px 0 30px; position: relative; touch-action: none; }
+.larpswiper { height: 100%; width: 100%; }
+.larpswiper .swiper-slide { border-radius: 22px; }
+.lcard { height: 100%; border-radius: 22px; padding: 16px 14px; display: flex; flex-direction: column; justify-content: center; gap: 10px; color: var(--ink);
+  box-shadow: 0 10px 30px rgba(0,0,0,.18), 0 0 0 1.5px rgba(11,11,11,.9); animation: lland .62s var(--ease) both; }
+.lcard .lnum { opacity: .6; }
+@keyframes lland { from { opacity: 0; translate: 0 70%; rotate: 7deg; } }
+.larphint { opacity: 0; transition: opacity .4s .8s; text-align: center; }
+.larphint.on { opacity: .7; }
+@media (prefers-reduced-motion: reduce) { .lcard { animation: none; } }
