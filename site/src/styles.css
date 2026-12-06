@@ -392,3 +392,20 @@ img, video { display: block; max-width: 100%; }
 @media (prefers-reduced-motion: reduce) { .sin { animation: none; } }
 .avatar.gicon { width: 128px; height: 128px; object-fit: cover; padding: 0; }
 .fitname { overflow-wrap: normal; word-break: keep-all; hyphens: none; }
+
+/* intro slide, after the group logo */
+.slide { isolation: isolate; }
+.iglow { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.iglow i { position: absolute; border-radius: 50%; }
+.iglow .g1 { width: 125%; aspect-ratio: 1; left: -48%; top: -14%; background: radial-gradient(closest-side, rgba(92,196,150,.62), rgba(70,160,122,.3) 50%, transparent); animation: glow 14s ease-in-out infinite alternate; }
+.iglow .g2 { width: 135%; aspect-ratio: 1; right: -52%; bottom: -22%; background: radial-gradient(closest-side, rgba(196,120,250,.66), rgba(150,90,215,.3) 50%, transparent); animation: glow 17s ease-in-out -6s infinite alternate-reverse; }
+.iglow .grain { inset: 0; border-radius: 0; opacity: .14; mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+@keyframes glow { to { translate: 6% 5%; scale: 1.08; } }
+.avatar.gicon { width: 128px; height: 128px; object-fit: cover; padding: 0; box-shadow: 0 18px 50px rgba(150, 96, 230, .35), 0 0 0 1px rgba(255,255,255,.08);
+  animation: ifade .9s var(--ease) both, ifloat 5s ease-in-out .9s infinite alternate; }
+@keyframes ifloat { from { translate: 0 0; rotate: -6deg; } to { translate: 0 -12px; rotate: -2deg; } }
+.ifade { animation: ifade .9s var(--ease) both; }
+@keyframes ifade { from { opacity: 0; translate: 0 14px; filter: blur(8px); } to { filter: none; } }
+.igrad { background: linear-gradient(100deg, #7ad6ae, #b98cf2 70%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@media (prefers-reduced-motion: reduce) { .iglow i, .avatar.gicon, .ifade { animation: none !important; } }

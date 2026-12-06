@@ -19,22 +19,24 @@ const C = {
   pink: "#FF4FB0", cobalt: "#2E3BFF", tangerine: "#FF6A1F", lilac: "#C9B3FF",
 };
 const NORMAL = 12000;
+const INTRO_BG = "#060607"; // the logo's black
 
 /* ---------------------------------------------------------------- group ---- */
 
+/** Opening slide, styled after the group's logo: green and purple glows on black. */
 function Intro({ s }: { s: Site }) {
   return (
     <>
-      <img className="avatar gicon t" src="media/group_icon.jpg" alt={`${s.group_name} group photo`} />
+      <div className="iglow" aria-hidden><i className="g1" /><i className="g2" /><i className="grain" /></div>
+      <img className="avatar gicon" src="media/group_icon.jpg" alt={`${s.group_name} group photo`} />
       <div style={{ marginTop: 44 }}>
-        <div className="display h t" style={{ fontSize: "17cqw", animationDelay: "120ms" }}>Hey,<br />SEC A.</div>
-        <div className="body t" style={{ fontSize: "6.4cqw", marginTop: 16, animationDelay: "260ms" }}>
+        <div className="display h ifade" style={{ fontSize: "17cqw", animationDelay: "380ms" }}>Hey,<br /><span className="igrad">SEC A.</span></div>
+        <div className="body ifade" style={{ fontSize: "6.4cqw", marginTop: 16, animationDelay: "620ms" }}>
           You sent {fmt(s.group.totals.messages)} messages this year. Let's rewind it.
         </div>
       </div>
       <div className="grow" />
-      <div className="label">{s.group_name}<br />2026 edition</div>
-      <Tile color={C.cobalt} style={{ right: -30, bottom: -20, width: 150, height: 190 }} drift />
+      <div className="label ifade" style={{ animationDelay: "860ms", opacity: 0.75 }}>{s.group_name}<br />2026 edition</div>
     </>
   );
 }
@@ -527,7 +529,7 @@ const AWARD_BG = [C.cobalt, C.lime, C.pink, C.green, C.tangerine, C.lilac, C.ink
 
 export function buildSlides(s: Site, person: Person | null): Slide[] {
   const out: Slide[] = [
-    { id: "intro", bg: C.green, duration: 5400, render: () => <Intro s={s} /> },
+    { id: "intro", bg: INTRO_BG, duration: 5400, render: () => <Intro s={s} /> },
     { id: "messages", bg: C.pink, duration: NORMAL, render: () => <Messages s={s} /> },
     { id: "month", bg: C.tangerine, duration: NORMAL, render: () => <Month s={s} /> },
     { id: "exploded", bg: C.lilac, duration: NORMAL, render: () => <Exploded s={s} /> },
