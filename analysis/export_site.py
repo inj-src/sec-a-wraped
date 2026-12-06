@@ -311,7 +311,16 @@ group["wave_end"] = msg(by_suffix(WAVE_END))
 LARP_TOP = "IO0QUR-x"
 # cards 4, 5 and 7 (the weekly activities list, "amake je pabe", "next CG 4.00") cut at the admin's request
 LARP_IDS = ["Rt_aiK7v", "tDL02_bu", "TNDwOrlH", "8TulwIHZ", "ySX9cBNb", "_R5d58zO", "6P6Xcrf2"]
-larp_ids = [by_suffix(LARP_TOP)] + sorted((by_suffix(x) for x in LARP_IDS), key=lambda i: by_id[i][8])
+# Arafat wrote most of them, so date order bunched his cards at the top: after the iftar card, alternate
+# someone else's card with one of the top card's author's (each side in date order).
+_rest = sorted((by_suffix(x) for x in LARP_IDS), key=lambda i: by_id[i][8])
+_top = by_suffix(LARP_TOP)
+_same = [i for i in _rest if by_id[i][2] == by_id[_top][2]]
+_other = [i for i in _rest if by_id[i][2] != by_id[_top][2]]
+larp_ids = [_top]
+while _same or _other:
+    larp_ids += _other[:1] + _same[:1]
+    _same, _other = _same[1:], _other[1:]
 group["larp"] = []
 for mid in larp_ids:
     o = msg(mid)
