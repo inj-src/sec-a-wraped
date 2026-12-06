@@ -506,16 +506,28 @@ for pid, c in cards.items():
         t, bn_name, line = "The Real CR", "Asol CR", "Announcements, @everyone and answers. The section runs on you."
     c["archetype"] = {"key": k, "title": t, "bangla": bn_name, "line": line}
 
-# Hand-picked titles (data/member-titles.md, filled in by the user): "Your title" wins, else the table's
-# "Current title" column, which the user edited directly. The archetype's tagline and line stay as computed.
+# Hand-picked titles, taglines and lines (data/member-titles.md, written by the user). An empty Title keeps
+# the computed one; an empty Tagline or Line hides it on the site.
 TITLES_MD = os.path.join(ROOT, "data", "member-titles.md")
 if os.path.exists(TITLES_MD):
+    cols = None
     for row in open(TITLES_MD, encoding="utf-8"):
+        if not row.startswith("|"):
+            continue
         cells = [x.strip() for x in row.strip().strip("|").split("|")]
-        if len(cells) >= 3 and cells[0] in cards:
-            title = (cells[3] if len(cells) > 3 else "") or cells[2]
-            if title:
-                cards[cells[0]]["archetype"]["title"] = title
+        if cols is None:
+            cols = [x.lower() for x in cells]
+            continue
+        r = dict(zip(cols, cells))
+        a = cards.get(r.get("roll", ""), {}).get("archetype")
+        if a is None:
+            continue
+        if r.get("title"):
+            a["title"] = r["title"]
+        if "tagline" in r:
+            a["bangla"] = r["tagline"]
+        if "line" in r:
+            a["line"] = r["line"]
 
 # The Ghost: fewest messages, then fewest reactions given, from the same counts the cards use
 for a in awards:

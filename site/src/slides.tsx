@@ -638,10 +638,10 @@ function PArchetype({ p }: { p: Person }) {
         <R i={1}>
           <div style={{ background: C.ink, color: C.lime, borderRadius: 24, padding: "26px 22px", rotate: "-4deg", boxShadow: `8px 8px 0 ${C.paper}` }}>
             <div className="display" style={{ fontSize: "10.5cqw" }}>{p.archetype.title}</div>
-            <div className="label" style={{ marginTop: 14, color: C.paper }}>{p.archetype.bangla}</div>
+            {p.archetype.bangla && <div className="label" style={{ marginTop: 14, color: C.paper }}>{p.archetype.bangla}</div>}
           </div>
         </R>
-        <R i={3} className="body h2" style={{ marginTop: 34 }}>{p.archetype.line}</R>
+        {p.archetype.line && <R i={3} className="body h2" style={{ marginTop: 34 }}>{p.archetype.line}</R>}
       </div>
       <div className="grow" />
     </>

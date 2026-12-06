@@ -43,7 +43,7 @@ function Poster({ p, f, t }: CardProps) {
       <div className="row label"><span>SEC A Wrapped · 2026</span><span>#{p.roll.slice(-2)}</span></div>
       <FitText className="display nm" size={sq ? "70px" : "88px"} style={{ marginTop: sq ? 18 : 34 }}>{p.name}</FitText>
       <div className="stk label" style={{ background: INK, color: t.accent }}>{p.archetype.title}</div>
-      {!sq && <div className="sub">{p.archetype.line}</div>}
+      {!sq && p.archetype.line && <div className="sub">{p.archetype.line}</div>}
       <div className="grow" />
       <div className="big3">
         <div><b>{fmt(p.messages)}</b><span>{s1(p.messages, "message", "messages")} · {rankLine(p)}</span></div>

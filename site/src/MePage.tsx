@@ -282,9 +282,9 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
                 <motion.div className="me-sticker" initial={{ opacity: 0, rotate: 4, scale: 0.92 }} animate={{ opacity: 1, rotate: -3, scale: 1 }}
                   transition={{ type: "spring", stiffness: 260, damping: 18, delay: 0.25 }}>
                   <div className="display">{p.archetype.title}</div>
-                  <div className="label">{p.archetype.bangla}</div>
+                  {p.archetype.bangla && <div className="label">{p.archetype.bangla}</div>}
                 </motion.div>
-                <motion.p className="me-line" {...rise}>{p.archetype.line}</motion.p>
+                {p.archetype.line && <motion.p className="me-line" {...rise}>{p.archetype.line}</motion.p>}
                 <motion.div className="me-cta" {...rise}>
                   <button className="btn lime" onClick={toCard}>Get your share card <Arrow dir="down" /></button>
                   <a className="btn ghost" href={`#/story/${roll}`}>Replay story <Arrow /></a>
