@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type SyntheticEvent } from "react";
 import type { Media, Msg } from "./data";
 import { AVATARS, fmt } from "./data";
+import { motion } from "motion/react";
+import { createPortal } from "react-dom";
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -205,25 +207,53 @@ export function Bubble({ m, clamp, showMedia = true, hideWho, masked, time = tru
 /** Messenger's centred grey system line ("Di Pro bumped Palash's message"). */
 export const SysLine = ({ children }: { children: ReactNode }) => <div className="msys">{children}</div>;
 
-export function Lightbox({ m, onClose }: { m: Msg; onClose: () => void }) {
+/** One spring for the shared photo, so opening and closing feel like the same physical move. */
+const GROW = { type: "spring", stiffness: 340, damping: 34, mass: 0.9 } as const;
+
+/**
+ * The photo or video itself, tagged with a layoutId. Rendered once in its tile and once in the
+ * lightbox: Motion animates between the two boxes, so the picture grows out of its tile and
+ * shrinks back into it. The radius is set inline so Motion can keep it round while scaling.
+ */
+export function SharedMedia({ m, id, radius, style, controls }: { m: Media; id: string; radius: number; style?: CSSProperties; controls?: boolean }) {
+  const size = m.w && m.h ? { width: m.w, height: m.h } : {};
+  const st = { borderRadius: radius, ...style };
+  const loaded = (e: SyntheticEvent<HTMLImageElement | HTMLVideoElement>) => e.currentTarget.classList.add("ld");
+  if (m.type === "video")
+    return <motion.video layoutId={id} transition={GROW} src={m.src} playsInline style={st} {...size} className={controls ? "ld" : "fadein"} onLoadedData={loaded}
+      {...(controls ? { controls: true, autoPlay: true } : { muted: true, preload: "metadata" })} />;
+  return <motion.img layoutId={id} transition={GROW} src={m.src} alt="" style={st} {...size} className={controls ? "ld" : "fadein"} onLoad={loaded} draggable={false} />;
+}
+
+/**
+ * Full-viewport viewer, portalled to <body> so nothing in the story (top bar, slide stacking)
+ * can sit on top of it. Wrap the caller's `open &&` in <AnimatePresence> so it can animate out.
+ */
+export function Lightbox({ m, id, onClose }: { m: Msg; id: string; onClose: () => void }) {
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    ref.current?.focus();
+    ref.current?.focus({ preventScroll: true });
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
   const x = m.media[0];
-  return (
-    <div className="lightbox" data-no-nav role="dialog" aria-label={`Post by ${m.who}`}>
-      <button ref={ref} className="pill close label" onClick={onClose}>Close ✕</button>
-      <div className="label">{m.who} · {m.t}</div>
-      <div className="media">
-        {x?.type === "video" ? <video src={x.src} controls autoPlay playsInline /> : x ? <img src={x.src} alt="" /> : null}
+  const ratio = x?.w && x?.h ? x.w / x.h : 1;
+  const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.22 } };
+  return createPortal(
+    <div className="lightbox" data-no-nav role="dialog" aria-modal="true" aria-label={`Post by ${m.who}`}>
+      <motion.div className="lbbg" {...fade} onClick={onClose} />
+      <motion.button ref={ref} className="lbclose" aria-label="Close" onClick={onClose} {...fade}><CloseIcon size={16} /></motion.button>
+      <div className="media" onClick={onClose}>
+        {x && <SharedMedia m={x} id={id} radius={14} controls style={{ width: `min(100cqw, calc(100cqh * ${ratio}))` }} />}
       </div>
-      {m.text && <div style={{ fontWeight: 600 }}>{m.text}</div>}
-      <Chips reacts={m.reacts} max={10} />
-    </div>
+      <motion.div className="lbmeta" {...fade}>
+        <div className="label">{m.who} · {m.t}</div>
+        {m.text && <div className="lbtext">{m.text}</div>}
+        <Chips reacts={m.reacts} max={10} />
+      </motion.div>
+    </div>,
+    document.body,
   );
 }
 

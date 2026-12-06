@@ -1,12 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Award, Msg, Person, Site } from "./data";
 import { MONTHS, MONTHS_LONG, fmt, monthSeries, parseRoll } from "./data";
-import { Arrow, Avatar, Bubble, FitText, Swap, CountUp, Lightbox, MediaView, R, SysLine, Tile, useReveal } from "./ui";
+import { Arrow, Avatar, Bubble, FitText, Swap, CountUp, Lightbox, MediaView, R, SharedMedia, SysLine, Tile, useReveal } from "./ui";
+import { AnimatePresence, motion } from "motion/react";
 import { CardStudio } from "./Card";
-import { Swiper, SwiperSlide } from "swiper/react";
-import { EffectCards, Mousewheel } from "swiper/modules";
-import "swiper/css";
-import "swiper/css/effect-cards";
+import { flushSync } from "react-dom";
 
 export type Ctx = {
   next: () => void;
@@ -149,15 +147,16 @@ function useLongPress(onLong: () => void, ms = 450) {
   };
 }
 
-function MediaTile({ m, i, onOpen }: { m: Msg; i: number; onOpen: () => void }) {
+function MediaTile({ m, i, open, onOpen }: { m: Msg; i: number; open: boolean; onOpen: () => void }) {
   const press = useLongPress(onOpen);
   const x = m.media[0];
+  // While open, the picture lives in the lightbox; a same-shaped spacer keeps the grid still.
   return (
     <R i={i}>
       <div className="mcell" role="button" tabIndex={0} aria-label={`Post by ${m.who}. Press and hold, or press Enter, to open`}
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } }} {...press}>
-        <MediaView m={x} />
-        {x.type === "video" && <span className="play" aria-hidden>▶</span>}
+        {open ? <div style={{ aspectRatio: x.w && x.h ? `${x.w} / ${x.h}` : "1" }} /> : <SharedMedia m={x} id={`media-${m.id}`} radius={16} />}
+        {x.type === "video" && !open && <span className="play" aria-hidden>▶</span>}
       </div>
     </R>
   );
@@ -187,16 +186,16 @@ function TopMedia({ s, c }: { s: Site; c: Ctx }) {
     <>
       <div className="label" style={{ color: C.lime }}>Top images & videos</div>
       <Swap on={on} className="body h2" style={{ marginTop: 10 }} a={"Some posts said it without words…"} b={"The posts that got the most reactions."} />
-      <div className={`mscroll ${on ? "on" : ""}`} data-no-nav onPointerDown={() => setReading(true)} onWheel={() => setReading(true)}>
+      <motion.div layoutScroll className={`mscroll ${on ? "on" : ""}`} data-no-nav onPointerDown={() => setReading(true)} onWheel={() => setReading(true)}>
         <div className="mcols">
           {masonry([...top, ...vital]).map((col, k) => (
             <div key={k} className="mcol">
-              {col.map(({ m, i }) => <MediaTile key={m.id} m={m} i={Math.min(i, 7)} onOpen={() => setOpen(m)} />)}
+              {col.map(({ m, i }) => <MediaTile key={m.id} m={m} i={Math.min(i, 7)} open={open?.id === m.id} onOpen={() => setOpen(m)} />)}
             </div>
           ))}
         </div>
-      </div>
-      {open && <Lightbox m={open} onClose={() => setOpen(null)} />}
+      </motion.div>
+      <AnimatePresence>{open && <Lightbox key={open.id} m={open} id={`media-${open.id}`} onClose={() => setOpen(null)} />}</AnimatePresence>
     </>
   );
 }
@@ -384,36 +383,111 @@ function RoutineStream({ s, c }: { s: Site; c: Ctx }) {
 }
 
 /**
- * Larp hall of fame as a vertical card stack (Swiper's cards effect, turned upright). The cards
- * land one at a time, oldest first, so the newest ends on top; swiping down digs to older ones.
+ * Larp hall of fame as a deck of playing cards. The cards are dealt onto a loose pile one at a
+ * time, ending with card 1 on top. Drag the top card and throw it: it goes to the
+ * bottom of the deck, so the pile never runs out. A short drag springs back.
  */
 const LARP_CARD = [C.paper, C.lime, C.pink, C.lilac, C.tangerine, "#7AD6AE"];
+const DEAL_GAP = 150;
+// A fixed tilt per card (not random per render), so the pile looks dealt, not jittery.
+const tilt = (i: number) => (((i * 7919) % 13) - 6) * 0.6;
+
+function LarpCard({ m, n, total, color }: { m: Msg; n: number; total: number; color: string }) {
+  const corner = <><b className="display">{n}</b><span>/{total}</span></>;
+  return (
+    <div className="lcard" style={{ background: color }}>
+      <div className="lcorner label">{corner}</div>
+      <Bubble m={m} clamp={230} showMedia={false} />
+      <div className="lcorner label flip">{corner}</div>
+    </div>
+  );
+}
+
 function Larp({ s, c }: { s: Site; c: Ctx }) {
   const on = useReveal();
   const all = s.group.larp;
   const arafat = all.filter((m) => m.who.startsWith("Arafat")).length;
+  // order[k] is the card at pile position k; the last one is on top.
+  // Card 0 (the iftar one) starts on top, so the pile is built from the last card up.
+  const [order, setOrder] = useState(() => all.map((_, i) => all.length - 1 - i));
+  const [dealt, setDealt] = useState(false);
   const [reading, setReading] = useState(false);
+  const drag = useRef<{ el: HTMLElement; x: number; y: number; t: number; dx: number; dy: number; id: number } | null>(null);
+  const busy = useRef(false);
   useEffect(() => c.hold(reading), [reading, c]);
+  useEffect(() => {
+    if (!on) return;
+    const t = setTimeout(() => setDealt(true), reducedMotion() ? 0 : all.length * DEAL_GAP + 650);
+    return () => clearTimeout(t);
+  }, [on, all.length]);
+
+  const place = (el: HTMLElement, dx: number, dy: number) => {
+    el.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx * 0.06}deg)`;
+  };
+  // Throw the top card off in the direction it was moving, then tuck it under the pile.
+  const toss = (el: HTMLElement, dx: number, dy: number) => {
+    busy.current = true;
+    const len = Math.hypot(dx, dy) || 1;
+    const fx = (dx / len) * 520, fy = (dy / len) * 520;
+    const a = el.animate([{ transform: el.style.transform || "none" },
+      { transform: `translate(${fx}px, ${fy}px) rotate(${fx * 0.05}deg)`, opacity: 0 }],
+      { duration: 260, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
+    a.onfinish = () => {
+      // Commit the new order first, so the card is already under the pile when it reappears.
+      flushSync(() => setOrder((o) => [o[o.length - 1], ...o.slice(0, -1)]));
+      a.cancel(); el.style.transform = "";
+      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+      busy.current = false;
+    };
+  };
+  const down = (e: React.PointerEvent<HTMLElement>) => {
+    if (!dealt || busy.current) return;
+    setReading(true);
+    const el = e.currentTarget;
+    try { el.setPointerCapture(e.pointerId); } catch { /* synthetic or already released */ }
+    el.style.transition = "none";
+    drag.current = { el, x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, dy: 0, id: e.pointerId };
+  };
+  const move = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    d.dx = e.clientX - d.x; d.dy = e.clientY - d.y;
+    place(d.el, d.dx, d.dy);
+  };
+  const up = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    drag.current = null;
+    const dist = Math.hypot(d.dx, d.dy), speed = dist / Math.max(1, performance.now() - d.t);
+    if (dist > 90 || (dist > 24 && speed > 0.6)) return toss(d.el, d.dx, d.dy);
+    d.el.style.transition = "transform .45s cubic-bezier(.3,1.4,.5,1)";
+    d.el.style.transform = "";
+  };
+  const wheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    setReading(true);
+    if (!dealt || busy.current || Math.abs(e.deltaY) < 8) return;
+    const top = e.currentTarget.querySelector<HTMLElement>(".lslot.top .lgrab");
+    if (top) toss(top, 0, e.deltaY > 0 ? 1 : -1);
+  };
+
   return (
     <>
       <div className="label">Larp hall of fame · {all.length} entries</div>
       <Swap on={on} className="body h" style={{ marginTop: 10 }} a="Some messages were a little too bold to skip…" b="Big talk, zero proof." />
-      <div className="larpstack" data-no-nav onPointerDown={() => setReading(true)} onWheel={() => setReading(true)}>
-        {on && (
-          <Swiper modules={[EffectCards, Mousewheel]} effect="cards" direction="vertical" initialSlide={all.length - 1}
-            grabCursor mousewheel cardsEffect={{ perSlideOffset: 10, perSlideRotate: 2, slideShadows: false }} className="larpswiper">
-            {all.map((m, i) => (
-              <SwiperSlide key={m.id}>
-                <div className="lcard" style={{ background: LARP_CARD[i % LARP_CARD.length], animationDelay: `${i * 170}ms` }}>
-                  <div className="label lnum">{i + 1} / {all.length}</div>
-                  <Bubble m={m} clamp={230} showMedia={false} />
-                </div>
-              </SwiperSlide>
-            ))}
-          </Swiper>
-        )}
+      <div className={`ldeck${dealt ? " dealt" : ""}`} data-no-nav onWheel={wheel}>
+        {on && order.map((i, k) => {
+          const isTop = k === order.length - 1;
+          return (
+            <div key={all[i].id} className={`lslot${isTop ? " top" : ""}`}
+              style={{ zIndex: k, rotate: `${isTop && dealt ? 0 : tilt(i)}deg`, animationDelay: `${k * DEAL_GAP}ms` }}>
+              <div className="lgrab" onPointerDown={isTop ? down : undefined} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+                <LarpCard m={all[i]} n={i + 1} total={all.length} color={LARP_CARD[i % LARP_CARD.length]} />
+              </div>
+            </div>
+          );
+        })}
       </div>
-      <div className={`label larphint${on ? " on" : ""}`}>Swipe down for older ones · {arafat} of {all.length} by Arafat. Of course.</div>
+      <div className={`label larphint${dealt ? " on" : ""}`}>Throw the top card away · {arafat} of {all.length} by Arafat. Of course.</div>
     </>
   );
 }
@@ -637,7 +711,7 @@ export function buildSlides(s: Site, person: Person | null): Slide[] {
     { id: "routine", bg: C.ink, duration: 9000, render: () => <RoutineCount s={s} /> },
     { id: "routine-hero", bg: C.lime, duration: 10000, render: () => <RoutineHero s={s} /> },
     { id: "routine-stream", bg: C.lilac, duration: routineStreamMs(s), render: (c) => <RoutineStream s={s} c={c} /> },
-    { id: "larp", bg: C.green, duration: 2600 + s.group.larp.length * 170 + 9000, render: (c) => <Larp s={s} c={c} /> },
+    { id: "larp", bg: C.green, duration: 2600 + s.group.larp.length * DEAL_GAP + 9000, render: (c) => <Larp s={s} c={c} /> },
     ...s.group.quiz.map((_, n): Slide => ({ id: `quiz-${n}`, bg: [C.tangerine, C.cobalt, C.pink][n % 3], duration: Infinity, render: (c) => <Quiz s={s} n={n} c={c} /> })),
     { id: "awards", bg: C.ink, duration: 4000, render: () => <AwardsIntro s={s} /> },
     ...(() => {

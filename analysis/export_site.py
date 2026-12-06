@@ -270,22 +270,16 @@ for t in WAVE_STREAM:
     wave.append(o)
 group["wave"] = wave
 
-# larp hall of fame: the admin's picks
-LARP_DROP = ("১৩৭ পেজের", "ভাই আর বোনেরা")  # the two January ones, dropped at the admin's request
-larp_ids = [v["id"] for v in picks.values() if v.get("type") == "moment" and v.get("list") == "Larp hall of fame"
-            and not any(d in (by_id[v["id"]][3] or "") for d in LARP_DROP)]
-# more from the larp scan, added for the card stack (quiz lines and the CRs' real notices left out)
-LARP_EXTRA = ["জেনারেটরের আর্মেচার ঘোরাতে গিয়ে", "সম্প্রতি পাওয়া খবরে জানা গেছে", "toder crest design korlam",
-              "khatay eee likha ache eitai proman", "6 mash e bsc sesh kora possible", "Unofficial Muri Party",
-              "ami 99% sure bellman", "আমাদের মার্কেটিং টিমের জন্য একজন লাগবে"]
-NFC = lambda x: unicodedata.normalize("NFC", x or "")
-for t in LARP_EXTRA:
-    hit = [m[0] for m in chat if NFC(t) in NFC(m[3]) and not m[5]]
-    assert hit, f"larp extra not found: {t}"
-    if hit[0] not in larp_ids:
-        larp_ids.append(hit[0])
+# larp hall of fame: the admin kept four of the earlier cards (Arafat's iftar date, his Eid salami,
+# Siam's "khatay likha ache", NEON's royal plea) and asked for more like them: people posing, flexing
+# and promising big, no genuine messages. The iftar one must be on top of the deck, so it goes
+# first; the rest follow in date order.
+LARP_TOP = "IO0QUR-x"
+LARP_IDS = ["Rt_aiK7v", "tDL02_bu", "eMtBlERX", "NMFrEgyA", "TNDwOrlH", "c1IAeX1H", "8TulwIHZ",
+            "ySX9cBNb", "_R5d58zO", "6P6Xcrf2"]
+larp_ids = [by_suffix(LARP_TOP)] + sorted((by_suffix(x) for x in LARP_IDS), key=lambda i: by_id[i][8])
 group["larp"] = []
-for mid in sorted(larp_ids, key=lambda i: by_id[i][8]):
+for mid in larp_ids:
     o = msg(mid)
     if mid in focus:
         o["why"] = focus[mid].get("why")

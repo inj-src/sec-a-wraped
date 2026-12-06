@@ -141,17 +141,22 @@ img, video { display: block; max-width: 100%; }
 .roll-input input::placeholder { color: #8a8a8a; }
 .err { font-size: 14px; margin-top: 10px; font-weight: 600; }
 
-/* lightbox */
-.lightbox { position: absolute; inset: 0; z-index: 20; background: rgba(11, 11, 11, 0.94); display: flex; flex-direction: column; padding: 70px 16px 20px; gap: 12px; color: var(--paper); }
-.lightbox .media { flex: 1; min-height: 0; display: grid; place-items: center; }
-.lightbox img, .lightbox video { max-height: 100%; width: auto; max-width: 100%; border-radius: 12px; object-fit: contain; }
-.lightbox .close { position: absolute; top: 24px; right: 16px; }
+/* lightbox: fixed to the viewport, above the whole story */
+.lightbox { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; gap: 14px; color: var(--paper);
+  padding: calc(env(safe-area-inset-top) + 68px) 16px calc(env(safe-area-inset-bottom) + 18px); }
+.lbbg { position: absolute; inset: 0; background: rgba(8, 8, 8, 0.94); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.lightbox .media { position: relative; flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
+.lightbox .media img, .lightbox .media video { display: block; height: auto; max-width: none; object-fit: contain; }
+.lbclose { position: absolute; z-index: 1; top: calc(env(safe-area-inset-top) + 14px); right: 14px; width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center; border: 1.5px solid currentColor; background: transparent; color: var(--paper); cursor: pointer; }
+.lbmeta { position: relative; display: flex; flex-direction: column; gap: 8px; max-width: 560px; width: 100%; margin: 0 auto; }
+.lbmeta .label { opacity: .7; }
+.lbtext { font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 
 /* media grid */
 .mcell { position: relative; border-radius: 16px; overflow: hidden; background: #222; box-shadow: 4px 4px 0 color-mix(in srgb, var(--paper) 35%, transparent); -webkit-touch-callout: none; user-select: none; cursor: pointer; }
 /* whole picture, natural shape (masonry columns) */
-.mcell img, .mcell video { display: block; width: 100%; height: auto; transition: transform 0.4s var(--ease); -webkit-user-drag: none; pointer-events: none; }
-.mcell:hover img, .mcell:hover video { transform: scale(1.04); }
+.mcell img, .mcell video { display: block; width: 100%; height: auto; -webkit-user-drag: none; pointer-events: none; }
 .mcell .play { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; color: #fff; text-shadow: 0 2px 10px #0008; }
 
 /* awards */
@@ -438,16 +443,24 @@ img, video { display: block; max-width: 100%; }
 @media (prefers-reduced-motion: reduce) { .swap > span { transition: none; } }
 
 /* larp card stack */
-.larpstack { flex: 0 1 380px; min-height: 0; margin: auto 0; padding: 26px 0 30px; position: relative; touch-action: none; }
-.larpswiper { height: 100%; width: 100%; }
-.larpswiper .swiper-slide { border-radius: 22px; }
-.lcard { height: 100%; border-radius: 22px; padding: 16px 14px; display: flex; flex-direction: column; justify-content: center; gap: 10px; color: var(--ink);
-  box-shadow: 0 10px 30px rgba(0,0,0,.18), 0 0 0 1.5px rgba(11,11,11,.9); animation: lland .62s var(--ease) both; }
-.lcard .lnum { opacity: .6; }
-@keyframes lland { from { opacity: 0; translate: 0 70%; rotate: 7deg; } }
-.larphint { opacity: 0; transition: opacity .4s .8s; text-align: center; }
+.ldeck { flex: 1 1 auto; min-height: 0; max-height: 470px; margin: 18px 0 20px; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; touch-action: none; position: relative; }
+.lslot { grid-area: 1 / 1; height: 100%; max-width: 100%; aspect-ratio: 5 / 7; transition: rotate .5s var(--ease); }
+/* Only while dealing: a card moved under the pile later is re-inserted in the DOM, which would restart it. */
+.ldeck:not(.dealt) .lslot { animation: ldeal .7s cubic-bezier(.2,.9,.25,1.05) both; }
+@keyframes ldeal { from { translate: 30% 115vh; rotate: -28deg; } }
+.lgrab { height: 100%; will-change: transform; }
+.ldeck.dealt .lslot.top .lgrab { cursor: grab; }
+.ldeck.dealt .lslot.top .lgrab:active { cursor: grabbing; }
+.lcard { position: relative; height: 100%; border-radius: 18px; padding: 40px 14px; display: flex; flex-direction: column; justify-content: center; gap: 12px; color: var(--ink);
+  border: 2px solid var(--ink); box-shadow: 0 1px 0 var(--ink), 0 14px 28px -10px rgba(0,0,0,.35); user-select: none; -webkit-user-select: none; overflow: hidden; }
+.lcorner { position: absolute; top: 10px; left: 12px; display: flex; align-items: baseline; gap: 1px; line-height: 1; }
+.lcorner b { font-size: 22px; letter-spacing: -.02em; }
+.lcorner span { opacity: .55; font-size: 11px; }
+.lcorner.flip { top: auto; left: auto; bottom: 10px; right: 12px; rotate: 180deg; }
+.larphint { opacity: 0; transition: opacity .4s; text-align: center; }
 .larphint.on { opacity: .7; }
-@media (prefers-reduced-motion: reduce) { .lcard { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .lslot { animation: none; } }
+
 
 /* intro: the artwork's spheres and grain (scripts/make_intro_bg.py), drifting very slowly */
 .ibg { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
