@@ -14,9 +14,9 @@ const WAIT = 9;
 
 // 0: slide right, 1: "nice try", slide left, 2: "do you love AI?", slide right, 3: the certificate
 const STEPS: { dir: 1 | -1; label: string; note?: string }[] = [
-  { dir: 1, label: "Slide to accept the AI" },
-  { dir: -1, label: "Slide back to really accept it", note: "Nice try. Now the other way, so we know you mean it." },
-  { dir: 1, label: "Slide to confirm you love AI", note: "One last thing. Be honest: do you love AI?" },
+  { dir: 1, label: "Slide to acknowledge the AI" },
+  { dir: -1, label: "Slide back with sincerity", note: "Nice try. Now in reverse, for verification." },
+  { dir: 1, label: "Slide to confirm: I love AI", note: "Final question for the record: do you love AI?" },
 ];
 
 export function AiNotice({ name }: { name: string }) {
@@ -44,16 +44,16 @@ export function AiNotice({ name }: { name: string }) {
     <div className="ainote" role="alertdialog" aria-modal="true" aria-labelledby={step === 3 ? "cert-h" : "ainote-h"}>
       {step === 3 ? <Certificate name={name} onClose={close} /> : (
         <div className="ainote-card">
-          <div className="label ainote-k">⚠ Official notice</div>
-          <h2 id="ainote-h" className="display">Everything you're about to see is AI-generated.</h2>
+          <div className="label ainote-k">⚠ Official disclosure</div>
+          <h2 id="ainote-h" className="display">Everything on this page is AI-generated.</h2>
           <p>
-            Every number. Every chart. Every word about you, {name}. Written by an AI, lovingly, for SEC A's
-            proudest AI hater. Enjoy. 🤖✨
+            Every stat, chart, and word about you, {name}, was produced by AI. Prepared with care for SEC A's
+            most dedicated AI hater. No humans were involved. 🤖✨
           </p>
           {left > 0 ? (
             <div className="ainote-wait" aria-live="polite">
               <b className="display">{left}</b>
-              <span className="label">Please hold while you process this.</span>
+              <span className="label">Mandatory reflection period. Please hold.</span>
               <i style={{ animationDuration: `${WAIT}s` }} />
             </div>
           ) : (
@@ -128,20 +128,20 @@ function Certificate({ name, onClose }: { name: string; onClose: () => void }) {
     <div className="cert-wrap">
       <div className="cert">
         <div className="cert-in">
-          <div className="cert-no">No. SEC-A/AI/2303004</div>
-          <div className="cert-org">RUET · Department of CSE · Section A</div>
+          <div className="cert-no">Ref. No. SEC-A/AI/2303004</div>
+          <div className="cert-org">RUET · CSE 23 · Office of Section A</div>
           <h2 id="cert-h" className="cert-title">Certificate</h2>
-          <div className="cert-sub">of Sincere Affection for Artificial Intelligence</div>
+          <div className="cert-sub">of Undying Devotion to Artificial Intelligence</div>
           <div className="cert-rule" aria-hidden><i /><b>❦</b><i /></div>
           <p className="cert-body">
             I, <span className="cert-name">{name}</span>, hereby declare, of sound mind and before all of SEC A,
-            that despite every word I have typed against it in the group chat, <em>I am in love with AI.</em>
+            that I formally retract every anti-AI rant I have ever sent in the group chat, and solemnly affirm that <em>I am in love with AI.</em>
           </p>
-          <p className="cert-fine">Declared by sliding, freely and without coercion (mostly), and binding for the rest of 2026.</p>
+          <p className="cert-fine">Executed by triple slide without coercion (mostly). Irrevocable, binding through 2026, and admissible as evidence.</p>
           <div className="cert-foot">
             <div className="cert-sign">
               <span className="cert-script">{name}</span>
-              <span className="cert-line">Declarant<br />SEC A, Roll 04</span>
+              <span className="cert-line">Former AI Hater<br />SEC A, Roll 04</span>
             </div>
             <div className="cert-seal" aria-hidden>
               <svg viewBox="0 0 100 100">
@@ -152,12 +152,12 @@ function Certificate({ name, onClose }: { name: string; onClose: () => void }) {
             </div>
             <div className="cert-sign">
               <span className="cert-script">SEC A Wrapped</span>
-              <span className="cert-line">Witness<br />{date}</span>
+              <span className="cert-line">Official Witness<br />{date}</span>
             </div>
           </div>
         </div>
       </div>
-      <button className="cert-close" onClick={onClose}>I accept my certificate</button>
+      <button className="cert-close" onClick={onClose}>I humbly accept my certificate</button>
     </div>
   );
 }
