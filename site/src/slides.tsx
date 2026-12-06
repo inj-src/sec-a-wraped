@@ -427,10 +427,10 @@ function Larp({ s, c }: { s: Site; c: Ctx }) {
       <div className={`ldeck${dealt ? " dealt" : ""}`} data-no-nav onPointerDown={() => setReading(true)} onWheel={() => setReading(true)}>
         <Swiper modules={[EffectCards, Mousewheel]} effect="cards" direction="vertical" loop grabCursor mousewheel watchSlidesProgress
           cardsEffect={{ perSlideOffset: 9, perSlideRotate: 0, slideShadows: false }} className="larpswiper"
-          // Cards already swiped past would otherwise peek out above the pile; fade them with the swipe.
+          // Cards two or more swipes back would pile up above the deck; hide those outright. The card
+          // that comes back on a swipe down stays fully opaque all the way in.
           onProgress={(sw) => sw.slides.forEach((el) => {
-            const p = (el as HTMLElement & { progress: number }).progress;
-            el.style.opacity = String(p > 0 ? Math.max(0, 1 - p) : 1);
+            el.style.visibility = (el as HTMLElement & { progress: number }).progress > 1.001 ? "hidden" : "";
           })}>
           {all.map((m, i) => (
             <SwiperSlide key={m.id}>
