@@ -220,7 +220,7 @@ export function Bubble({ m, clamp, showMedia = true, hideWho, masked, time = tru
 export const SysLine = ({ children }: { children: ReactNode }) => <div className="msys">{children}</div>;
 
 /** One spring for the shared photo, so opening and closing feel like the same physical move. */
-const GROW = { type: "spring", stiffness: 340, damping: 34, mass: 0.9 } as const;
+export const GROW = { type: "spring", stiffness: 340, damping: 34, mass: 0.9 } as const;
 
 /**
  * The photo or video itself, tagged with a layoutId. Rendered once in its tile and once in the

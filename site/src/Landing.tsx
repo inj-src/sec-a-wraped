@@ -1,6 +1,6 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { Site } from "./data";
-import { MONTHS_LONG, fmt, hourLabel, hourSeries, monthSeries } from "./data";
+import { MONTHS_LONG, fmt, hourLabel, hourSeries, monthSeries, seenRoll } from "./data";
 import { Arrow } from "./ui";
 
 export function Logo() {
@@ -35,6 +35,9 @@ export function Landing({ site }: { site: Site }) {
   const peak = hs.indexOf(Math.max(...hs));
   const ms = monthSeries(g.months);
   const best = ms.reduce((a, b, i) => (b.value > ms[a].value ? i : a), 0);
+  // Skip the class story: straight to your card if this browser has seen it, else to the roll box.
+  const [seen] = useState(() => { const r = seenRoll.get(); return r && site.people[r] ? r : null; });
+  const skipTo = seen ? `#/story/${seen}/p-card` : "#/story/your-turn";
   const cards = [
     { bg: "var(--cobalt)", fg: "var(--paper)", k: "Awards", v: `${site.awards.length}`, s: "nobody voted, the data decided" },
     { bg: "var(--tangerine)", fg: "var(--ink)", k: "Loudest month", v: MONTHS_LONG[best].slice(0, 3), s: `${fmt(ms[best].value)} messages` },
@@ -49,7 +52,10 @@ export function Landing({ site }: { site: Site }) {
           <div className="label kicker">{site.group_name} · {site.range}</div>
           <h1 className="display">One year.<br />One loud chat.</h1>
           <p className="lead">Every CT panic, late-night rant and <b>@everyone</b> ping from 2026, packed into one story. Your own card waits at the end.</p>
-          <a href="#/story" className="btn big">Unwrap 2026 <Arrow /></a>
+          <div className="lctas">
+            <a href="#/story" className="btn big">Unwrap 2026 <Arrow /></a>
+            <a href={skipTo} className="btn ghost big2">Skip to my card</a>
+          </div>
           <div className="label hint">Takes about 4 minutes · tap to skip</div>
         </div>
         <a href="#/story" className="fan" aria-label="Play the class story">

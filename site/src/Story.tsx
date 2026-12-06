@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Site } from "./data";
+import { seenRoll } from "./data";
 import { buildSlides, type Ctx } from "./slides";
 import { Arrow, CloseIcon, SlideIntercept } from "./ui";
 
@@ -63,6 +64,7 @@ export function Story({ site, initialRoll, initialSlide }: { site: Site; initial
     // "Not me": forget the roll. The roll-entry slide sits where the personal intro was, so the
     // viewer lands straight back on it.
     clearRoll: () => {
+      seenRoll.clear();
       setRollState(null);
       setSlideHold(false);
       elapsed.current = 0;
@@ -87,6 +89,10 @@ export function Story({ site, initialRoll, initialSlide }: { site: Site; initial
   useEffect(() => {
     const id = slides[idx]?.id;
     if (id) history.replaceState(null, "", `#/story${roll ? `/${roll}` : ""}/${id}`);
+  }, [idx, roll, slides]);
+  // Reaching their personal slides marks the roll as seen; the home page then offers to skip to its card.
+  useEffect(() => {
+    if (roll && slides[idx]?.id.startsWith("p-")) seenRoll.set(roll);
   }, [idx, roll, slides]);
   const paused = userPaused || slideHold || pressHold || hidden;
 
