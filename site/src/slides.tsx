@@ -455,7 +455,7 @@ function PCard({ p, c }: { p: Person; c: Ctx }) {
 /* ---------------------------------------------------------------- build ---- */
 
 const AWARD_ORDER = [
-  "yapper", "reply_guy", "night_owl", "laugh_factory", "larper", "seconder", "complainer", "exam_panic",
+  "yapper", "reply_guy", "laugh_factory", "larper", "seconder", "complainer", "exam_panic",
   "helper", "help_seeker", "silent_supporter", "unsend_king", "editor", "ghost",
 ];
 const AWARD_BG = [C.cobalt, C.lime, C.pink, C.green, C.tangerine, C.lilac, C.ink, C.paper];

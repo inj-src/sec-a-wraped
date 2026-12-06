@@ -223,11 +223,10 @@ AWARDS = [  # (source, key, title, line, unit)
     ("label", "larper", "Top Larper", "Made the boldest claims with the least evidence.", "larp points"),
     ("label", "helper", "Top Helper", "Answered the most questions and shared the useful stuff.", "help points"),
     ("label", "help_seeker", "Bhai Ektu Jodi", "Asked the chat for help more than anyone else.", "asks"),
-    # @everyone Abuser, Professional Reactor and Lightning Reactor removed at the admin's request
+    # @everyone Abuser, Night Owl, Professional Reactor and Lightning Reactor removed at the admin's request
     ("stat", "silent_supporter", "Silent Supporter", "Barely typed a word, still reacted to everything.", "reactions per message"),
     ("label", "complainer", "Professional Complainer", "Filed the most complaints and rants all year.", "complaints"),
     ("label", "exam_panic", "Exam Panic Button", "Led the section in CT, lab and routine panic.", "panics"),
-    ("stat", "night_owl", "Night Owl", "Sent the most messages between midnight and 5 AM.", "late messages"),
     ("stat", "unsend_king", "Unsend Speedrunner", "Unsent the most messages in the group.", "unsends"),
     ("stat", "editor", "Edit-er Raja", "Send first, fix the typo later. Edited the most messages.", "edits"),
     ("stat", "ghost", "The Ghost", "In the group all year, zero messages sent.", "messages"),
