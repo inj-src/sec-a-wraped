@@ -90,7 +90,7 @@ function Slider({ dir, label, onDone }: { dir: 1 | -1; label: string; onDone: ()
   return (
     <div ref={track} className={`ainote-slide${dir < 0 ? " back" : ""}`}>
       <span className="ainote-hint label" style={{ opacity: 1 - x }}>
-        {dir < 0 && <Arrow dir="left" size={14} />}{label}{dir > 0 && <Arrow size={14} />}
+        {label}
       </span>
       <button
         className={`ainote-knob${drag ? "" : " spring"}`}

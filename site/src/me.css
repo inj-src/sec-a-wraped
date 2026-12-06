@@ -250,7 +250,6 @@
 .ainote-slide { position: relative; height: 60px; border-radius: 999px; background: var(--ink); padding: 4px; display: flex; align-items: center; margin-top: 4px; touch-action: none; }
 .ainote-slide.back { justify-content: flex-end; }
 .ainote-hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--paper); font-size: 11px; pointer-events: none; padding: 0 60px; text-align: center; }
-.ainote-hint svg { flex-shrink: 0; }
 .ainote-knob { position: relative; z-index: 1; width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--lime); color: var(--ink); font-size: 22px; font-weight: 800;
   display: grid; place-items: center; cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; }
 .ainote-knob:active { cursor: grabbing; }
