@@ -25,6 +25,10 @@ const INK = "#0B0B0B", PAPER = "#F6F4EE", LIME = "#D4FF3F", PINK = "#FF4FB0", CO
 type CardProps = { p: Person; f: Format; t: Theme };
 type Style = { id: string; label: string; themes: Theme[]; Card: (x: CardProps) => ReactNode };
 
+/** Rank in the class; nobody is "#54" with zero messages, they are all tied last. */
+export const rankLine = (p: Person) => (p.messages === 0 ? "tied last" : `#${p.rank} of ${p.of}`);
+const s1 = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
 const topAward = (p: Person) => [...p.awards].sort((a, b) => a.place - b.place)[0];
 const placeText = (n: number) => ["1st", "2nd", "3rd"][n - 1] ?? `${n}th`;
 
@@ -41,9 +45,9 @@ function Poster({ p, f, t }: CardProps) {
       {!sq && <div className="sub">{p.archetype.line}</div>}
       <div className="grow" />
       <div className="big3">
-        <div><b>{fmt(p.messages)}</b><span>messages · #{p.rank} of {p.of}</span></div>
-        <div><b>{p.active_days}</b><span>days active</span></div>
-        {!sq && <div><b>{fmt(p.reactions_received)}</b><span>reactions received</span></div>}
+        <div><b>{fmt(p.messages)}</b><span>{s1(p.messages, "message", "messages")} · {rankLine(p)}</span></div>
+        <div><b>{p.active_days}</b><span>{s1(p.active_days, "day active", "days active")}</span></div>
+        {!sq && <div><b>{fmt(p.reactions_received)}</b><span>{s1(p.reactions_received, "reaction received", "reactions received")}</span></div>}
       </div>
       {!sq && aw.length > 0 && (
         <div className="aws">{aw.map((a) => <span key={a.title} style={{ background: INK, color: t.accent }}>#1 {a.title}</span>)}</div>
@@ -65,9 +69,9 @@ function Bento({ p, f, t }: CardProps) {
           <FitText className="display nm" size="58px" lines={1}>{p.name}</FitText>
           <div className="label" style={{ marginTop: 8, opacity: 0.85 }}>{p.archetype.title}</div>
         </div>
-        <div className="tl" style={tile(1)}><span className="label">Messages</span><b>{fmt(p.messages)}</b><small>#{p.rank} of {p.of}</small></div>
+        <div className="tl" style={tile(1)}><span className="label">Messages</span><b>{fmt(p.messages)}</b><small>{rankLine(p)}</small></div>
         <div className="tl emo" style={tile(2)}><span className="label">Signature</span><b>{p.signature?.emoji ?? "·"}</b></div>
-        <div className="tl" style={tile(3)}><span className="label">Active days</span><b>{p.active_days}</b><small>peak {hourLabel(p.peak_hour)}</small></div>
+        <div className="tl" style={tile(3)}><span className="label">Active days</span><b>{p.active_days}</b><small>{p.peak_hour === null ? "quiet year" : `peak ${hourLabel(p.peak_hour)}`}</small></div>
         <div className="tl" style={tile(4)}><span className="label">Reactions</span><b>{fmt(p.reactions_received)}</b><small>received</small></div>
         {!sq && (
           <>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MotionConfig, motion, useInView, type Variants } from "motion/react";
 import type { Person, Site } from "./data";
 import { MONTHS, MONTHS_LONG, fmt, hourLabel, speedLabel } from "./data";
-import { CardStudio } from "./Card";
+import { CardStudio, rankLine } from "./Card";
 import { Logo } from "./Landing";
 import { Arrow, Avatar, Bubble, CountUp, FitText } from "./ui";
 import "./me.css";
@@ -86,7 +86,8 @@ function useChapterProgress(sections: React.RefObject<(HTMLElement | null)[]>, d
         const d = dashes.current[i];
         if (!el || !d) return;
         const r = el.getBoundingClientRect();
-        const p = atEnd ? 1 : Math.min(1, Math.max(0, (mid - r.top) / r.height));
+        const last = i === sections.current.length - 1;
+        const p = atEnd || (last && r.top <= 64) ? 1 : Math.min(1, Math.max(0, (mid - r.top) / r.height));
         d.style.setProperty("--p", String(p));
       });
     };
@@ -124,6 +125,17 @@ function resolveMate(site: Site, me: Person, name: string, field?: "twin" | "bes
 }
 
 const scrollKey = (roll: string) => `me-scroll:${roll}`;
+
+/**
+ * Twin / opposite names sit in half a column with an arrow after them. Size each name so its
+ * longest word fits that column (container units), measured in rough glyph widths for Archivo
+ * Black at wdth 125: capitals are wider than lowercase. No measuring loop, so no reflow churn.
+ */
+function nameSize(name: string, max = 28) {
+  const word = name.split(/\s+/).reduce((a, b) => (b.length > a.length ? b : a), "");
+  const em = [...word].reduce((a, c) => a + (/[A-Z]/.test(c) ? 0.86 : /[mw]/.test(c) ? 0.92 : 0.68), 0);
+  return `min(${max}px, calc((100cqw - 24px) / ${Math.max(em, 1).toFixed(2)}))`;
+}
 
 export function MePage({ site, roll }: { site: Site; roll: string }) {
   const p = site.people[roll];
@@ -185,6 +197,8 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
   });
   const st = p.stealth;
   const skyMax = Math.max(1, skyline[0] ?? 1);
+  const pinAt = (p.rank - 0.5) / p.of;
+  const barH = (v: number) => Math.max(2, Math.sqrt(v / skyMax) * 100);
 
   const titles = {
     numbers: silent ? "Not one message. Legend." : <>#{p.rank} loudest of {p.of}.</>,
@@ -195,9 +209,9 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
   };
 
   /** A classmate: photo + name, linking to their own See more page when we can find them. */
-  const Mate = ({ name, field, size = 40, fit }: { name: string; field?: "twin" | "bestie" | "opposite"; size?: number; fit?: string }) => {
+  const Mate = ({ name, field, size = 40, fit }: { name: string; field?: "twin" | "bestie" | "opposite"; size?: number; fit?: boolean }) => {
     const x = resolveMate(site, p, name, field);
-    const label = fit ? <FitText size={fit} lines={2} className="display nm">{name}</FitText> : <span className="nm">{name}</span>;
+    const label = fit ? <span className="display nm" style={{ fontSize: nameSize(name) }}>{name}</span> : <span className="nm">{name}</span>;
     const link = !!x && x.roll !== p.roll;
     const inner = <>{x && <Avatar pid={x.pid} name={name} size={size} />}<span className="nmrow">{label}{link && <Arrow size={14} />}</span></>;
     return link
@@ -235,7 +249,7 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
                 <motion.div className="me-pills" {...rise}>
                   <span className="label me-pill">01 / {pad2(total)}</span>
                   <span className="label me-pill">Roll {p.roll}</span>
-                  <span className="label me-pill lime">#{p.rank} of {p.of}</span>
+                  <span className="label me-pill lime">{p.messages === 0 ? "Tied last" : `#${p.rank} of ${p.of}`}</span>
                   {p.cr && <span className="label me-pill pink">CR</span>}
                 </motion.div>
                 <motion.h1 ref={h1} tabIndex={-1} className="display me-name" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }}>
@@ -284,21 +298,25 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
 
           {/* 02 · Numbers: the message count, where it puts you among everyone, then the rest as ruled rows. */}
           <Band ch={chapters[1]} n={2} total={total} tone="lime" kicker="The year in numbers" title={titles.numbers} refCb={reg(1)}>
-            <motion.div className="me-hero-num" {...rise}>
+            <motion.div className="me-hero-num" {...rise} style={{ containerType: "inline-size" }}>
               <div className="display me-big"><Num to={p.messages} /></div>
               <div className="label">{p.messages === 1 ? "message sent" : "messages sent"}</div>
             </motion.div>
-            <motion.div className="me-sky" role="img" aria-label={`Everyone's message count, loudest first. You are #${p.rank} of ${p.of}.`} {...chart}>
+            <motion.div className="me-sky" role="img" aria-label={silent ? "Everyone's message count, loudest first. You haven't sent one yet." : `Everyone's message count, loudest first. You are ${rankLine(p)}.`} {...chart}>
               {skyline.slice(0, p.of).map((v, i) => (
                 <motion.i key={i} custom={i * 0.25} variants={growY} className={i === p.rank - 1 ? "me" : ""}
-                  style={{ height: `${Math.max(2, Math.sqrt(v / skyMax) * 100)}%` }} />
+                  style={{ height: `${barH(v)}%` }} />
               ))}
-              <span className="me-pin label" style={{ left: `clamp(22px, ${((p.rank - 0.5) / p.of) * 100}%, calc(100% - 22px))` }}>You</span>
+              {/* The pin stands on your own bar: a stem down to its top, the label just above. */}
+              <motion.span className="me-pin label" variants={fadeN} custom={p.of * 0.25}
+                style={{ left: `${pinAt * 100}%`, bottom: `max(6px, ${barH(p.messages)}%)` }}>
+                <b style={{ translate: pinAt < 0.08 ? "-1px 0" : pinAt > 0.92 ? "calc(-100% - 1px) 0" : "-50% 0" }}>You</b>
+              </motion.span>
             </motion.div>
             <div className="me-rows two">
               <Row k="Reactions in" v={<Num to={p.reactions_received} />} s={p.top_received.length ? p.top_received.map(([e, n]) => <span key={e} className="me-emo">{e} {n}</span>) : "on your messages"} />
               <Row k="Reactions out" v={<Num to={p.reactions_given} />} s={p.signature ? <>mostly <span className="me-emo">{p.signature.emoji}</span></> : "given to others"} />
-              <Row k="Reaction speed" v={p.reaction_speed === null ? "Untimed" : speedLabel(p.reaction_speed)} s={p.reaction_speed === null ? "needs 10+ reactions to time" : "typical time to react"} />
+              <Row stack={p.reaction_speed === null} k="Reaction speed" v={p.reaction_speed === null ? "Untimed" : speedLabel(p.reaction_speed)} s={p.reaction_speed === null ? "needs 10+ reactions to time" : "typical time to react"} />
               <Row k="Larp moments" v={<Num to={p.larp} />} s={p.larp === 1 ? "big claim spotted" : "big claims spotted"} />
             </div>
             <motion.div className="me-also" {...rise}>
@@ -339,7 +357,7 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
             ) : (
               <motion.div className="me-vibes" {...chart}>
                 {vibes.map(([k, v], i) => (
-                  <div className={`me-vibe${k === topVibe[0] ? " top" : ""}`} key={k}>
+                  <div className={`me-vibe${v === topVibe[1] ? " top" : ""}`} key={k}>
                     <div className="display k">{k}</div>
                     <div className="display pct">{Math.round(v * 100)}%</div>
                     <div className="track"><motion.i custom={i} variants={growX} style={{ width: `${v * 100}%` }} /></div>
@@ -373,7 +391,7 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
                 ["Unsent", st.unsent, st.unsent === 1 ? "message you took back" : "messages you took back", st.unsent > 0 ? "strike" : ""],
                 ["Edited", st.edited, st.edited === 1 ? "second draft" : "second drafts", ""],
                 ["Bumps", st.bumps, st.bumps === 1 ? "old message you dragged back up" : "old messages you dragged back up", ""],
-                ["@everyone", st.everyone, `${st.everyone === 1 ? "time" : "times"} you pinged all ${p.of}`, ""],
+                ["@everyone", st.everyone, `${st.everyone === 1 ? "time" : "times"} you pinged all\u00a0${p.of}`, ""],
               ] as const).map(([k, v, s, cls]) => (
                 <motion.div className="cell" key={k} {...rise}>
                   <div className="label">{k}</div>
@@ -391,7 +409,7 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
                 <div className="label">Chat twin</div>
                 {p.twin ? (
                   <>
-                    <Mate name={p.twin.name} field="twin" fit="28px" />
+                    <Mate name={p.twin.name} field="twin" fit />
                     <div className="display pct">{p.twin.match}%</div>
                     <div className="s">same rhythm and emojis</div>
                   </>
@@ -401,7 +419,7 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
                 <div className="label">Total opposite</div>
                 {p.opposite ? (
                   <>
-                    <Mate name={p.opposite.name} field="opposite" fit="28px" />
+                    <Mate name={p.opposite.name} field="opposite" fit />
                     <div className="display pct">{p.opposite.match}%</div>
                     <div className="s">only this alike</div>
                   </>
@@ -445,7 +463,6 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
                   <a className="btn ghost" href={`#/story/${roll}`}>Replay story <Arrow /></a>
                   <a className="btn ghost" href="#/">Back to home</a>
                 </div>
-                <p className="me-foot">Private page for RUET CSE 23, Section A.</p>
               </motion.div>
             </div>
           </section>

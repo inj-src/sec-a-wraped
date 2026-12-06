@@ -273,7 +273,7 @@ img, video { display: block; max-width: 100%; }
 .cv.bento .tl { border-radius: 16px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; overflow: hidden; }
 .cv.bento .tl.span2 { grid-column: span 2; }
 .cv.bento .tl b { font-family: var(--display); font-weight: 900; font-stretch: 125%; font-size: 34px; letter-spacing: -0.05em; line-height: 1; overflow-wrap: anywhere; }
-.cv.bento .tl small { font-size: 11.5px; font-weight: 700; opacity: 0.75; }
+.cv.bento .tl small { font-size: 11.5px; font-weight: 700; opacity: 0.88; }
 .cv.bento .tl .label { font-size: 10px; }
 .cv.bento .emo b { font-size: 46px; letter-spacing: 0; }
 .cv.bento .duo { flex-direction: row; gap: 10px; }
