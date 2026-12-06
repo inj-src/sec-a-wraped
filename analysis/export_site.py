@@ -113,7 +113,7 @@ def react_summary(mid):
     return [[e, n] for e, n in c.most_common()]
 
 
-def msg(mid, with_en=True):
+def msg(mid, with_en=False):  # English glosses dropped from the site at the admin's request
     m = by_id.get(mid)
     if not m:
         return None
@@ -158,7 +158,8 @@ busiest = sorted(day_msgs.items(), key=lambda kv: -len(kv[1]))[:3]
 group["busiest_days"] = []
 for d, ms in busiest:
     who = Counter(name(P(m[2])) for m in ms)
-    top = sorted((m for m in ms if m[3] and not BUMP.search(m[3])), key=lambda m: -len(rx_by_msg.get(m[0], [])))[:2]
+    # standalone messages only: a reply needs the thread above it to make sense
+    top = sorted((m for m in ms if m[3] and not m[6] and not BUMP.search(m[3])), key=lambda m: -len(rx_by_msg.get(m[0], [])))[:2]
     group["busiest_days"].append({"day": d, "messages": len(ms), "people": len(who), "leaders": [w for w, _ in who.most_common(3)],
                                   "top": [msg(m[0]) for m in top]})
 
@@ -184,12 +185,13 @@ group["top_media"] = [msg(m[0]) for m in media_msgs[:8]]
 # Student of the Year wave (Gemini #29): 21 Jul 17:41-18:18
 wave = [m for m in chat if "2026-07-21 17:40" <= loc(m[1]).strftime("%Y-%m-%d %H:%M") <= "2026-07-21 18:18"]
 keep = [m for m in wave if re.search(r"student of the year|congratulations", m[3] or "", re.I) or BUMP.search(m[3] or "")
-        or "ye kya hua" in (m[3] or "") or "Khabar kokhn" in (m[3] or "")]
-keep.append(next(m for m in wave if loc(m[1]).strftime("%H:%M") == "18:18"))
+        or "ye kya hua" in (m[3] or "")]
 group["wave"] = [msg(m[0]) for m in keep]
 
 # larp hall of fame: the admin's picks
-larp_ids = [v["id"] for v in picks.values() if v.get("type") == "moment" and v.get("list") == "Larp hall of fame"]
+LARP_DROP = ("১৩৭ পেজের", "ভাই আর বোনেরা")  # the two January ones, dropped at the admin's request
+larp_ids = [v["id"] for v in picks.values() if v.get("type") == "moment" and v.get("list") == "Larp hall of fame"
+            and not any(d in (by_id[v["id"]][3] or "") for d in LARP_DROP)]
 group["larp"] = []
 for mid in sorted(larp_ids, key=lambda i: by_id[i][8]):
     o = msg(mid)
@@ -214,22 +216,22 @@ for i, q in enumerate(QUOTES):
 # ---- awards ----------------------------------------------------------------------------------------
 EXCLUDE_HELPER = {"2303026", "2303057"}  # Brinto, Raja (CRs) left out at the admin's request
 AWARDS = [  # (source, key, title, line, unit)
-    ("stat", "yapper", "Chief Yapper", "Most messages sent all year.", "messages"),
-    ("stat", "reply_guy", "Reply Guy", "Hit the reply button more than anyone.", "replies"),
-    ("stat", "everyone_pinger", "@everyone Abuser", "Pinged the whole section the most.", "pings"),
-    ("stat", "laugh_factory", "Class Clown", "Collected the most 😆 reactions.", "laughs"),
-    ("label", "larper", "Top Larper", "Big claims, fake confidence, main-character energy.", "larp points"),
-    ("label", "helper", "Top Helper", "Answered questions and shared the useful stuff.", "help points"),
-    ("label", "help_seeker", "Bhai Ektu Jodi", "Asked the group for help the most.", "asks"),
-    ("stat", "reaction_giver", "Professional Reactor", "Gave the most reactions.", "reactions"),
-    ("stat", "lightning", "Lightning Reactor", "Fastest typical reaction to a new message.", "sec median"),
-    ("stat", "silent_supporter", "Silent Supporter", "Reacts a lot, talks a little.", "reactions per message"),
-    ("label", "complainer", "Professional Complainer", "Most complaints and rants.", "complaints"),
-    ("label", "exam_panic", "Exam Panic Button", "Most panic about exams and results.", "panics"),
-    ("stat", "night_owl", "Night Owl", "Most messages between midnight and 5 AM.", "late messages"),
-    ("stat", "unsend_king", "Unsend Speedrunner", "Unsent the most messages.", "unsends"),
-    ("stat", "editor", "Edit-er Raja", "Edited the most messages.", "edits"),
-    ("stat", "ghost", "The Ghost", "Here all year, said almost nothing.", "messages"),
+    ("stat", "yapper", "Chief Yapper", "Sent the most messages in the chat all year.", "messages"),
+    ("stat", "reply_guy", "Reply Guy", "Hit the reply button more than anyone else.", "replies"),
+    ("stat", "everyone_pinger", "@everyone Abuser", "Pinged the whole section more times than anyone.", "pings"),
+    ("stat", "laugh_factory", "Class Clown", "Collected the most 😆 reactions all year.", "laughs"),
+    ("label", "larper", "Top Larper", "Made the boldest claims with the least evidence.", "larp points"),
+    ("label", "helper", "Top Helper", "Answered the most questions and shared the useful stuff.", "help points"),
+    ("label", "help_seeker", "Bhai Ektu Jodi", "Asked the chat for help more than anyone else.", "asks"),
+    ("stat", "reaction_giver", "Professional Reactor", "Handed out the most reactions all year.", "reactions"),
+    ("stat", "lightning", "Lightning Reactor", "Reacted to new messages faster than anyone else.", "sec median"),
+    ("stat", "silent_supporter", "Silent Supporter", "Barely typed a word, still reacted to everything.", "reactions per message"),
+    ("label", "complainer", "Professional Complainer", "Filed the most complaints and rants all year.", "complaints"),
+    ("label", "exam_panic", "Exam Panic Button", "Led the section in CT, lab and routine panic.", "panics"),
+    ("stat", "night_owl", "Night Owl", "Sent the most messages between midnight and 5 AM.", "late messages"),
+    ("stat", "unsend_king", "Unsend Speedrunner", "Unsent the most messages in the group.", "unsends"),
+    ("stat", "editor", "Edit-er Raja", "Send first, fix the typo later. Edited the most messages.", "edits"),
+    ("stat", "ghost", "The Ghost", "In the group all year, zero messages sent.", "messages"),
 ]
 awards = []
 for src, key, title, line, unit in AWARDS:
@@ -247,6 +249,9 @@ for src, key, title, line, unit in AWARDS:
             ev = msg(i)
             break
     awards.append({"key": key, "title": title, "line": line, "unit": unit, "rows": out_rows, "example": ev})
+# "2️⃣" Bolte Ostad (Gemini #13) is an award now, not a group slide
+awards.append({"key": "seconder", "title": "2️⃣ Bolte Ostad", "line": "In SEC A you don't write \"I agree\". You press 2️⃣. Most 2️⃣ 3️⃣ 4️⃣ 5️⃣ taps.",
+               "unit": "taps", "rows": [{"pid": p, "name": name(p), "value": v} for p, v in sec.most_common(3)], "example": None})
 
 # ---- personal cards --------------------------------------------------------------------------------
 pm = defaultdict(list)
@@ -400,8 +405,19 @@ for a in awards:
             c["awards"].append({"title": "The Ghost", "place": i + 1})
 group["daily"] = {d: len(ms) for d, ms in sorted(day_msgs.items()) if d >= "2026-01-01"}
 
+# profile photos (extractor/download_avatars.py), keyed by pid; a missing key means no photo
+avatars = {}
+os.makedirs(os.path.join(OUT, "media", "avatars"), exist_ok=True)
+for f in glob.glob(os.path.join(ROOT, "data", "media", "avatars", "*")):
+    cid, ext = os.path.splitext(os.path.basename(f))
+    pid = P(cid)
+    if pid.startswith("acct:"):
+        continue
+    shutil.copy2(f, os.path.join(OUT, "media", "avatars", pid + ext))
+    avatars[pid] = f"media/avatars/{pid}{ext}"
+
 site = {"title": "SEC A Wrapped 2026", "group_name": "RUET CSE 23 (SEC A)", "group": group, "awards": awards, "people": cards,
-        "range": "1 Jan to 5 Dec 2026"}
+        "avatars": avatars, "range": "1 Jan to 5 Dec 2026"}
 
 # ---- write ---------------------------------------------------------------------------------------
 for sub, f in used_media:

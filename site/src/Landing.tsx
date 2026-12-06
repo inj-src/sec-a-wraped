@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { Site } from "./data";
-import { fmt, parseRoll } from "./data";
+import { MONTHS_LONG, fmt, hourLabel, hourSeries, monthSeries } from "./data";
+import { Arrow } from "./ui";
 
 export function Logo() {
   return (
@@ -11,64 +12,68 @@ export function Logo() {
 function Heat({ daily }: { daily: Record<string, number> }) {
   const cells = useMemo(() => {
     const start = new Date("2026-01-01T00:00:00");
-    const pad = start.getDay();
-    const out: number[] = Array(pad).fill(-1);
+    const out: number[] = Array(start.getDay()).fill(-1);
     for (let d = new Date(start); d.getFullYear() === 2026; d.setDate(d.getDate() + 1)) {
-      const k = d.toISOString().slice(0, 10);
+      const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       out.push(daily[k] ?? 0);
     }
     return out;
   }, [daily]);
-  const lvl = (v: number) => (v < 0 ? "" : v === 0 ? "" : v < 10 ? "l1" : v < 30 ? "l2" : v < 80 ? "l3" : "l4");
+  const lvl = (v: number) => (v <= 0 ? "" : v < 10 ? "l1" : v < 30 ? "l2" : v < 80 ? "l3" : "l4");
   return (
-    <div className="heatbox" style={{ position: "relative", paddingTop: 30 }}>
-      <div className="heat" aria-label="Messages per day in 2026" role="img">
-        {cells.map((v, i) => <i key={i} className={lvl(v)} style={v < 0 ? { visibility: "hidden" } : undefined} title={v >= 0 ? `${v} messages` : undefined} />)}
-      </div>
-      <div className="sticker display" aria-hidden>2026</div>
+    <div className="heat" aria-label="Messages per day in 2026" role="img">
+      {cells.map((v, i) => <i key={i} className={lvl(v)} style={v < 0 ? { visibility: "hidden" } : undefined} title={v >= 0 ? `${v} messages` : undefined} />)}
     </div>
   );
 }
 
+/** Home: no roll box. Everyone watches the class story first; the roll is asked at the end. */
 export function Landing({ site }: { site: Site }) {
-  const [v, setV] = useState("");
-  const [err, setErr] = useState("");
+  const g = site.group;
   const names = useMemo(() => Object.values(site.people).filter((p) => p.messages > 0).map((p) => p.name).sort(), [site]);
-  const go = (e: React.FormEvent) => {
-    e.preventDefault();
-    const r = parseRoll(v);
-    if (!r) return setErr("Type your roll, like 2303043 or just 43.");
-    if (!site.people[r]) return setErr(`No one in SEC A has roll ${r}.`);
-    location.hash = `#/story/${r}`;
-  };
+  const hs = hourSeries(g.hours);
+  const peak = hs.indexOf(Math.max(...hs));
+  const ms = monthSeries(g.months);
+  const best = ms.reduce((a, b, i) => (b.value > ms[a].value ? i : a), 0);
+  const cards = [
+    { bg: "var(--cobalt)", fg: "var(--paper)", k: "Awards", v: `${site.awards.length}`, s: "nobody voted, the data decided" },
+    { bg: "var(--tangerine)", fg: "var(--ink)", k: "Loudest month", v: MONTHS_LONG[best].slice(0, 3), s: `${fmt(ms[best].value)} messages` },
+    { bg: "var(--ink)", fg: "var(--lime)", k: "Peak hour", v: hourLabel(peak).replace(" ", ""), s: "when SEC A comes alive" },
+    { bg: "var(--pink)", fg: "var(--ink)", k: "Messages", v: fmt(g.totals.messages), s: "and some unsent" },
+  ];
   return (
-    <div className="page">
-      <div className="wrap nav"><Logo /><a href="#/story" className="label" style={{ color: "var(--ink)", whiteSpace: "nowrap" }}>Class story →</a></div>
-      <main className="wrap hero">
-        <div>
-          <h1 className="display">Our year in the chat.</h1>
-          <p className="lead">
-            {site.group_name}: {fmt(site.group.totals.messages)} messages from {site.range}, replayed as a story. Type your roll and you get your own card at the end.
-          </p>
-          <form onSubmit={go}>
-            <label className="roll-input" style={{ maxWidth: 520 }}>
-              <span className="label" style={{ color: "#777" }}>roll</span>
-              <input inputMode="numeric" autoComplete="off" placeholder="2303043 or 43" value={v} onChange={(e) => { setV(e.target.value); setErr(""); }} aria-label="Your roll number" />
-              <button className="btn" type="submit">Unwrap 2026 →</button>
-            </label>
-            <div className="err" role="alert">{err}</div>
-          </form>
-          <div className="links label">
-            <a href="#/story">Watch the class story →</a>
-          </div>
+    <div className="page landing">
+      <div className="wrap nav"><Logo /><a href="#/story" className="navcta label">Play <Arrow size={14} /></a></div>
+      <main className="wrap lhero">
+        <div className="lcopy">
+          <div className="label kicker">{site.group_name} · {site.range}</div>
+          <h1 className="display">One year.<br />One loud chat.</h1>
+          <p className="lead">Every CT panic, late-night rant and <b>@everyone</b> ping from 2026, packed into one story. Your own card waits at the end.</p>
+          <a href="#/story" className="btn big">Unwrap 2026 <Arrow /></a>
+          <div className="label hint">Takes about 4 minutes · tap to skip</div>
         </div>
-        <Heat daily={site.group.daily} />
+        <a href="#/story" className="fan" aria-label="Play the class story">
+          {cards.map((c, i) => (
+            <div key={c.k} className={`mini m${i}`} style={{ background: c.bg, color: c.fg }}>
+              <div className="bars"><i /><i /><i /><i /></div>
+              <div className="label">{c.k}</div>
+              <div className="display v">{c.v}</div>
+              <div className="body s">{c.s}</div>
+            </div>
+          ))}
+          <span className="play" aria-hidden><Arrow size={26} /></span>
+        </a>
       </main>
+      <section className="lstats wrap">
+        <div><b className="display">{fmt(g.totals.messages)}</b><span>messages sent (and some unsent)</span></div>
+        <div><b className="display">{fmt(g.totals.reactions)}</b><span>reactions tapped</span></div>
+        <div><b className="display">{g.days_active}</b><span>days the chat refused to stay quiet</span></div>
+      </section>
       <section className="band">
         <div className="wrap">
-          <div className="label" style={{ color: "var(--lime)" }}>So far</div>
-          <div className="display num">{fmt(site.group.totals.messages)}</div>
-          <p className="sub">messages, {fmt(site.group.totals.reactions)} reactions, {names.length} people</p>
+          <div className="label" style={{ color: "var(--lime)" }}>Every day of 2026</div>
+          <p className="sub">One square per day. The brighter it is, the louder we were.</p>
+          <Heat daily={g.daily} />
         </div>
         <div className="names" aria-hidden>{[...names, ...names].map((n, i) => <span key={i}>{n}</span>)}</div>
       </section>

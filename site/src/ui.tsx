@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Media, Msg } from "./data";
-import { fmt } from "./data";
+import { AVATARS, fmt } from "./data";
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -55,24 +55,64 @@ export function MediaView({ m, onOpen }: { m: Media; onOpen?: () => void }) {
   return <img src={m.src} alt="" className={m.type === "sticker" ? "sticker" : ""} loading="lazy" onClick={onOpen} />;
 }
 
-export function Bubble({ m, clamp, showMedia = true, hideWho, style }: { m: Msg; clamp?: number; showMedia?: boolean; hideWho?: boolean; style?: CSSProperties }) {
+const AV_BG = ["#FF4FB0", "#2E3BFF", "#FF6A1F", "#39D353", "#C9B3FF", "#D4FF3F"];
+
+/** Round profile photo like Messenger's; a coloured initial when the member has no photo. */
+export function Avatar({ pid, name, size = 28 }: { pid: string; name: string; size?: number }) {
+  const src = AVATARS[pid];
+  const st: CSSProperties = { width: size, height: size, fontSize: size * 0.45 };
+  if (src) return <img className="av" src={src} alt="" style={st} loading="lazy" />;
+  const bg = AV_BG[[...pid].reduce((a, c) => a + c.charCodeAt(0), 0) % AV_BG.length];
+  return <span className="av" style={{ ...st, background: bg }} aria-hidden>{name.slice(0, 1)}</span>;
+}
+
+const ReplyIcon = () => (
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden style={{ flexShrink: 0 }}>
+    <path d="M10 8 5 12.5l5 4.5M5.5 12.5H14a5 5 0 0 1 5 5v1" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+/** Messenger timestamp: "20 Jan 2026, 21:19" → "20 JAN 2026 AT 9:19 PM". */
+const msgrTime = (t: string) => {
+  const m = t.match(/^(\d+ \w+ \d+), (\d+):(\d+)$/);
+  if (!m) return t.toUpperCase();
+  const h = +m[2];
+  return `${m[1]} at ${h % 12 || 12}:${m[3]} ${h < 12 ? "AM" : "PM"}`.toUpperCase();
+};
+
+/** A received message drawn like Messenger: avatar, name (or "X replied to Y" + the quoted message),
+ *  grey bubble and the reaction pill hanging off its bottom-right corner. */
+export function Bubble({ m, clamp, showMedia = true, hideWho, time = true, compact, style }: {
+  m: Msg; clamp?: number; showMedia?: boolean; hideWho?: boolean; time?: boolean; compact?: boolean; style?: CSSProperties;
+}) {
   const text = clamp && m.text.length > clamp ? m.text.slice(0, clamp).replace(/\s+\S*$/, "") + "…" : m.text;
+  const media = showMedia ? m.media[0] : undefined;
+  const emojis = (m.reacts ?? []).slice(0, 3).map(([e]) => e);
   return (
-    <div className="bubble" style={style}>
-      {!hideWho && (
-        <div className="who">
-          <span>{m.who}</span>
-          <span>{m.t.replace(/, \d\d:\d\d$/, "")}</span>
+    <div className={`msg${compact ? " compact" : ""}${m.n ? " reacted" : ""}`} style={style}>
+      {time && !hideWho && <div className="mts">{msgrTime(m.t)}</div>}
+      <div className="mrow">
+        {!hideWho && <Avatar pid={m.pid} name={m.who} size={compact ? 24 : 28} />}
+        <div className="mcol">
+          {m.reply ? (
+            <>
+              <div className="mhead"><ReplyIcon />{hideWho ? "Replied to" : `${m.who} replied to`} {m.reply.who}</div>
+              <div className="mquote">{m.reply.text}</div>
+            </>
+          ) : !hideWho && <div className="mhead">{m.who}</div>}
+          <div className={`mb${media && !text ? " only-media" : ""}`}>
+            {text && <div className="mtxt">{text}</div>}
+            {media && <MediaView m={media} />}
+            {m.n > 0 && <span className="mreact" aria-label={`${m.n} reactions`}>{emojis.join("")}{m.n > 1 && <b>{m.n}</b>}</span>}
+          </div>
         </div>
-      )}
-      {m.reply && <div className="rp">↩ {m.reply.who}: {m.reply.text.slice(0, 90)}</div>}
-      {text && <div className="txt">{text}</div>}
-      {m.en && <div className="en">“{m.en}”</div>}
-      {showMedia && m.media.slice(0, 1).map((x) => <MediaView key={x.src} m={x} />)}
-      <Chips reacts={m.reacts} />
+      </div>
     </div>
   );
 }
+
+/** Messenger's centred grey system line ("Di Pro bumped Palash's message"). */
+export const SysLine = ({ children }: { children: ReactNode }) => <div className="msys">{children}</div>;
 
 export function Lightbox({ m, onClose }: { m: Msg; onClose: () => void }) {
   const ref = useRef<HTMLButtonElement>(null);
@@ -98,4 +138,22 @@ export function Lightbox({ m, onClose }: { m: Msg; onClose: () => void }) {
 
 export function Tile({ color, style, drift }: { color: string; style?: CSSProperties; drift?: boolean }) {
   return <div className={`tile${drift ? " drift" : ""}`} style={{ background: color, ...style }} aria-hidden />;
+}
+
+/** Stroke arrow, same geometry as git-wrapped's back arrow; centred in its box (text glyphs sit off-centre). */
+export function Arrow({ dir = "right", size = 18 }: { dir?: "left" | "right" | "up" | "down"; size?: number }) {
+  const rot = { right: 0, down: 90, left: 180, up: 270 }[dir];
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden style={{ rotate: `${rot}deg`, flexShrink: 0, display: "block" }}>
+      <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function CloseIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 12 12" fill="none" aria-hidden style={{ display: "block" }}>
+      <path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
 }

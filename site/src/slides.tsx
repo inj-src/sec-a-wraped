@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Award, Msg, Person, Site } from "./data";
 import { MONTHS, MONTHS_LONG, fmt, hourLabel, hourSeries, monthSeries, parseRoll } from "./data";
-import { Bubble, Chips, CountUp, Lightbox, MediaView, R, Tile, useReveal } from "./ui";
-import { PersonCard, saveCard } from "./Card";
+import { Arrow, Bubble, CountUp, Lightbox, MediaView, R, SysLine, Tile, useReveal } from "./ui";
+import { CardStudio } from "./Card";
 
 export type Ctx = {
   next: () => void;
@@ -121,7 +121,7 @@ function Exploded({ s }: { s: Site }) {
   return (
     <>
       <div className="label">The day it exploded</div>
-      <div className="body h" style={{ marginTop: 10 }}>{on ? `${date.getDate()} ${MONTHS_LONG[date.getMonth()]}. One CT, ${d.people} people, zero chill.` : `And then came ${date.getDate()} ${MONTHS_LONG[date.getMonth()]}…`}</div>
+      <div className="body h" style={{ marginTop: 10 }}>{on ? `${date.getDate()} ${MONTHS_LONG[date.getMonth()]}. One CT boycott debate, ${d.people} people, nobody backing down.` : `${MONTHS_LONG[date.getMonth()]} was calm. Then ${date.getDate()} ${MONTHS_LONG[date.getMonth()].slice(0, 3)} happened…`}</div>
       <div className={on ? "on" : ""}>
         <R i={1} className="display big"><CountUp to={d.messages} start={on} /></R>
         <R i={2} className="body h2">messages in a single day. Led by {d.leaders.join(", ")}.</R>
@@ -150,31 +150,6 @@ function Owners({ s }: { s: Site }) {
           </R>
         ))}
       </div>
-    </>
-  );
-}
-
-function Seconding({ s }: { s: Site }) {
-  const on = useReveal();
-  const g = s.group.seconding;
-  return (
-    <>
-      <div className="label" style={{ color: C.lime }}>“2️⃣” Bolte Ostad</div>
-      <div className="body h" style={{ marginTop: 10 }}>{on ? "In SEC A you don't agree. You press 2️⃣." : "Motion proposed. Anyone seconding?"}</div>
-      <div className={on ? "on" : ""}>
-        <R i={1} className="display big" style={{ color: C.lime }}><CountUp to={g.total} start={on} /></R>
-        <R i={2} className="body h2">taps on 2️⃣ 3️⃣ 4️⃣ 5️⃣ to back someone's complaint.</R>
-        <div style={{ marginTop: 24, display: "grid", gap: 8 }}>
-          {g.rows.slice(0, 3).map((r, i) => (
-            <R i={i + 3} key={r.pid} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", borderBottom: "2px solid rgba(246,244,238,.25)", paddingBottom: 6 }}>
-              <span className="display" style={{ fontSize: i === 0 ? "9cqw" : "6.4cqw" }}>{i + 1}. {r.name}</span>
-              <span className="body" style={{ fontSize: "5.6cqw" }}>{r.value}</span>
-            </R>
-          ))}
-        </div>
-      </div>
-      <div className="grow" />
-      <Tile color={C.pink} style={{ right: -20, bottom: -20, width: 110, height: 110 }} drift />
     </>
   );
 }
@@ -217,21 +192,20 @@ function Wave({ s }: { s: Site }) {
   const on = useReveal(1400);
   const w = s.group.wave;
   const first = w[0];
-  const copies = w.filter((m) => m !== first && /student of the year|congratulations/i.test(m.text));
-  const bumps = w.filter((m) => / bumped .+message$/.test(m.text));
+  const isCopy = (m: Msg) => /student of the year|congratulations/i.test(m.text);
+  const isBump = (m: Msg) => / bumped .+message$/.test(m.text);
+  const rest = w.filter((m) => m !== first && (isCopy(m) || isBump(m)));
+  const copies = rest.filter(isCopy);
   return (
     <>
       <div className="label">The copy-paste wave · {first.t.replace(/ 2026.*/, "")}</div>
       <div className="display" style={{ fontSize: "11cqw", marginTop: 12 }}>Student of the Year.</div>
-      <div className={`wavebox ${on ? "on" : ""}`} style={{ marginTop: 18 }}>
+      <div className={`wavebox ${on ? "on" : ""}`} style={{ marginTop: 14 }}>
         <R><Bubble m={first} showMedia={false} /></R>
-        <div className="chain" style={{ marginTop: 16 }}>
-          {copies.map((m, i) => (
-            <R i={i + 1} key={m.id} className="row"><b>{m.who}</b><span>{m.text.replace(/@Maisum\(2303007\)\s*/, "@Maisum ")}</span></R>
-          ))}
-          {bumps.map((m, i) => (
-            <R i={copies.length + i + 1} key={m.id} className="row sys"><b>{m.who}</b><span>bumped it again</span></R>
-          ))}
+        <div className="chain" style={{ marginTop: 6 }}>
+          {rest.map((m, i) => isBump(m)
+            ? <R i={i + 1} key={m.id}><SysLine>{m.who} bumped {first.who}'s message</SysLine></R>
+            : <R i={i + 1} key={m.id}><Bubble m={{ ...m, text: m.text.replace(/@Maisum\(2303007\)\s*/, "@Maisum ") }} compact time={false} showMedia={false} /></R>)}
         </div>
       </div>
       <div className="label" style={{ textAlign: "right", marginTop: 10 }}>{copies.length} congratulations in {minutesBetween(first.t, copies[copies.length - 1]?.t ?? first.t)} minutes</div>
@@ -239,36 +213,25 @@ function Wave({ s }: { s: Site }) {
   );
 }
 
-function WaveEnd({ s, c }: { s: Site; c: Ctx }) {
-  const on = useReveal(1200);
-  const w = s.group.wave;
-  const found = w.filter((m) => /ye kya hua|Khabar kokhn/.test(m.text));
-  const photo = w.find((m) => m.media.length);
-  const [open, setOpen] = useState(false);
-  useEffect(() => c.hold(open), [open, c]);
+function WaveEnd({ s }: { s: Site }) {
+  const on = useReveal(1600);
+  const m = s.group.wave.find((x) => /ye kya hua/i.test(x.text));
   return (
     <>
       <div className="label">Meanwhile, Maisum</div>
-      <div className="body h" style={{ marginTop: 10 }}>{on ? "found out with everyone else." : "The winner had no idea…"}</div>
-      <div className={on ? "on" : ""} style={{ marginTop: 18, display: "grid", gap: 14 }}>
-        {found.map((m, i) => <R i={i} key={m.id}><Bubble m={m} showMedia={false} /></R>)}
-        {photo && (
-          <R i={3}>
-            <button className="mcell" data-no-nav onClick={() => setOpen(true)} style={{ width: "100%", aspectRatio: "4/3" }} aria-label="Open the photo">
-              <MediaView m={photo.media[0]} />
-              <span className="by">{photo.who}</span>
-              <span className="cnt">♥ {photo.n}</span>
-            </button>
-          </R>
-        )}
+      <div className="body h" style={{ marginTop: 10 }}>{on ? "Maisum walked in and found out with the rest of us." : "Everyone was celebrating. One person had no clue…"}</div>
+      <div className="grow" />
+      <div className={on ? "on" : ""}>
+        {m && <R i={1}><Bubble m={m} showMedia={false} style={{ fontSize: 22 }} /></R>}
       </div>
-      {open && photo && <Lightbox m={photo} onClose={() => setOpen(false)} />}
+      <div className="grow" />
+      <Tile color={C.lime} style={{ left: -26, bottom: 40, width: 100, height: 100 }} drift />
     </>
   );
 }
 
-// Two moments per slide: three long Bangla bubbles do not fit on a short phone.
-export const LARP_PER_SLIDE = 2;
+// Up to three moments per slide (without the English glosses three fit on a short phone).
+export const LARP_PER_SLIDE = 3;
 function Larp({ s, part }: { s: Site; part: number }) {
   const on = useReveal(part === 0 ? 1600 : 400);
   const all = s.group.larp;
@@ -279,7 +242,7 @@ function Larp({ s, part }: { s: Site; part: number }) {
     <>
       <div className="label">Larp hall of fame {part ? `· part ${part + 1}` : ""}</div>
       <div className="body h" style={{ marginTop: 10 }}>
-        {part === 0 ? (on ? "Confidence: 100%. Accuracy: debatable." : "Some of you were very sure…") : last ? `${arafat} of ${all.length} entries: Arafat. Of course.` : "The confidence did not drop."}
+        {part === 0 ? (on ? "Big talk, zero proof." : "Some messages were a little too bold to skip…") : last ? `${arafat} of ${all.length} entries: Arafat. Of course.` : "The confidence did not drop."}
       </div>
       <div className={on ? "on" : ""} style={{ marginTop: 18, display: "grid", gap: 14 }}>
         {list.map((m, i) => <R i={i + 1} key={m.id}><Bubble m={m} clamp={150} showMedia={false} /></R>)}
@@ -301,10 +264,8 @@ function Quiz({ s, n, c }: { s: Site; n: number; c: Ctx }) {
   return (
     <>
       <div className="label">Who said this? · {n + 1} of {s.group.quiz.length}</div>
-      <div className="bubble t" style={{ marginTop: 16 }}>
-        <div className="txt" style={{ fontSize: 19 }}>“{q.quote.text}”</div>
-        {q.quote.en && <div className="en">“{q.quote.en}”</div>}
-        {pick && <><div className="who" style={{ marginTop: 8 }}><span>{q.quote.who}</span><span>{q.quote.t}</span></div><Chips reacts={q.quote.reacts} /></>}
+      <div className="t" style={{ marginTop: 16 }}>
+        <Bubble m={q.quote} hideWho={!pick} time={!!pick} showMedia={false} style={{ fontSize: 19 }} />
       </div>
       <div style={{ display: "grid", gap: 10, marginTop: 22 }} data-no-nav>
         {q.options.map((o) => (
@@ -335,44 +296,45 @@ function AwardsIntro({ s }: { s: Site }) {
 }
 
 const unitText = (a: Award, v: number) => {
-  if (a.key === "lightning") return `${v} sec typical reaction`;
-  if (a.key === "silent_supporter") return `${v} reactions per message`;
+  if (a.key === "lightning") return `${v} sec`;
+  if (a.key === "silent_supporter") return `${v} reacts / msg`;
+  if (a.key === "ghost") return `${v} messages`;
   return `${fmt(v)} ${a.unit}`;
 };
 
-function AwardBlock({ a, i, accent }: { a: Award; i: number; accent: string }) {
-  const w = a.rows[0];
+/** One award per slide: title and rule up top, then a podium (2nd, 1st, 3rd) that fills in 3rd → 1st. */
+function AwardSlide({ a, n, total, bg }: { a: Award; n: number; total: number; bg: string }) {
+  const on = useReveal(1100);
+  const dark = bg === C.ink || bg === C.cobalt;
+  const block = dark ? C.lime : C.ink;
+  const blockFg = dark ? C.ink : C.paper;
+  const cols = [
+    { r: a.rows[1], place: 2, h: 58, i: 2 },
+    { r: a.rows[0], place: 1, h: 82, i: 4 },
+    { r: a.rows[2], place: 3, h: 40, i: 0 },
+  ];
   return (
-    <div className="award">
-      <R i={i} className="label" style={{ color: accent }}>{a.title}</R>
-      <R i={i + 1} className="display win">{w?.name}</R>
-      <R i={i + 2} className="body val">{w ? unitText(a, w.value) : ""} · {a.line}</R>
-      <R i={i + 3} className="rest">{a.rows.slice(1).map((r, k) => <span key={r.pid}>{k + 2}. {r.name} ({a.key === "lightning" ? `${r.value}s` : fmt(r.value)})</span>)}</R>
-    </div>
-  );
-}
-
-const ICON: Record<string, string> = {
-  yapper: "🗣️", reply_guy: "↩️", everyone_pinger: "📢", night_owl: "🦉", laugh_factory: "🤡", larper: "🎭",
-  helper: "🛟", help_seeker: "🙏", reaction_giver: "👏", lightning: "⚡", silent_supporter: "🤫", ghost: "👻",
-  complainer: "😤", exam_panic: "😱", unsend_king: "🫥", editor: "✏️",
-};
-
-function AwardPair({ s, keys, accent, bg }: { s: Site; keys: [string, string]; accent: string; bg: string }) {
-  const on = useReveal(500);
-  const aw = keys.map((k) => s.awards.find((a) => a.key === k)!).filter(Boolean);
-  const tileBg = bg === C.ink ? C.lime : bg === C.paper ? C.pink : C.paper;
-  return (
-    <div className={on ? "on" : ""} style={{ display: "flex", flexDirection: "column", height: "100%" }}>
-      <div style={{ display: "flex", gap: 18, marginBottom: 30, marginTop: 6 }} aria-hidden>
-        {aw.map((a, i) => (
-          <div key={a.key} className="t" style={{ width: 92, height: 92, borderRadius: 22, background: tileBg, display: "grid", placeItems: "center", fontSize: 46, rotate: i ? "6deg" : "-8deg", boxShadow: `6px 6px 0 ${C.ink}`, animationDelay: `${i * 120}ms` }}>{ICON[a.key] ?? "🏆"}</div>
+    <>
+      <div className="label">Award {n} of {total}</div>
+      <div className="display t" style={{ fontSize: a.title.length > 16 ? "10cqw" : "12cqw", marginTop: 12, overflowWrap: "anywhere" }}>{a.title}</div>
+      <div className="body t" style={{ fontSize: 18, marginTop: 10, opacity: 0.85, animationDelay: "120ms" }}>{a.line}</div>
+      <div className="grow" />
+      <div className={`podium${on ? " on" : ""}`}>
+        {cols.map(({ r, place, h, i }) => (
+          <div key={place} className={`pcol p${place}`}>
+            {r && (
+              <R i={i} className="who">
+                <div className="display nm" style={{ fontSize: `${Math.min(place === 1 ? 9.2 : 6.6, (place === 1 ? 30 : 25) / (Math.max(...r.name.split(" ").map((w) => w.length)) * 0.74))}cqw` }}>{r.name}</div>
+                <div className="label val">{unitText(a, r.value)}</div>
+              </R>
+            )}
+            <div className="blk" style={{ height: `${on && r ? h : 6}%`, background: place === 1 ? block : `color-mix(in srgb, currentColor ${dark ? 22 : 16}%, transparent)`, color: place === 1 ? blockFg : "inherit", transitionDelay: `${i * 90}ms` }}>
+              <span className="display">{place}</span>
+            </div>
+          </div>
         ))}
       </div>
-      <div className="grow" style={{ display: "flex", flexDirection: "column", justifyContent: "center" }}>
-        {aw.map((a, i) => <AwardBlock key={a.key} a={a} i={i * 4} accent={accent} />)}
-      </div>
-    </div>
+    </>
   );
 }
 
@@ -393,14 +355,14 @@ function YourTurn({ c, s }: { c: Ctx; s: Site }) {
     <>
       <div className="grow" />
       <div className="label">That was the section</div>
-      <div className="display" style={{ fontSize: "16cqw", marginTop: 12 }}>Now, your turn.</div>
-      <div className="body h2" style={{ marginTop: 14 }}>Type your roll to get your own card.</div>
-      <form onSubmit={go} style={{ marginTop: 24 }} data-no-nav>
-        <label className="roll-input">
-          <span className="label" style={{ color: "#777" }}>roll</span>
+      <div className="display" style={{ fontSize: "15cqw", marginTop: 12 }}>Your card is ready.</div>
+      <div className="body h2" style={{ marginTop: 14 }}>Drop your roll number to see your rank, archetype and card.</div>
+      <form onSubmit={go} className="rollbox" data-no-nav>
+        <label>
+          <span className="label">Roll number</span>
           <input inputMode="numeric" autoComplete="off" placeholder="2303043 or 43" value={v} onChange={(e) => { setV(e.target.value); setErr(""); }} aria-label="Your roll number" />
-          <button className="btn" type="submit">Unwrap →</button>
         </label>
+        <button className="btn" type="submit">Show my card <Arrow /></button>
         <div className="err" role="alert">{err}</div>
       </form>
       <div className="grow" />
@@ -473,29 +435,22 @@ function PPeople({ p }: { p: Person }) {
 }
 
 function PCard({ p, c }: { p: Person; c: Ctx }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [busy, setBusy] = useState(false);
   useEffect(() => c.hold(true), [c]);
   return (
-    <>
-      <div style={{ marginTop: -28 }} className="t pcard-wrap"><PersonCard p={p} ref={ref} /></div>
-      <div className="grow" />
-      <div style={{ display: "grid", gridTemplateColumns: "1fr auto auto", gap: 8, marginTop: 14 }} data-no-nav>
-        <a className="btn lime" href={`#/me/${p.roll}`}>See more →</a>
-        <button className="btn ghost" disabled={busy} onClick={async () => { setBusy(true); try { if (ref.current) await saveCard(ref.current, p); } finally { setBusy(false); } }}>{busy ? "Saving…" : "Save card"}</button>
-        <button className="btn ghost" onClick={c.restart} aria-label="Watch again" style={{ padding: "0 16px" }}>↺</button>
-      </div>
-    </>
+    <CardStudio p={p} compact extra={<>
+      <a className="btn ghost" href={`#/me/${p.roll}`}>See more <Arrow /></a>
+      <button className="btn ghost icon" onClick={c.restart} aria-label="Watch again" title="Watch again">↺</button>
+    </>} />
   );
 }
 
 /* ---------------------------------------------------------------- build ---- */
 
-const PAIRS: [string, string][] = [
-  ["yapper", "reply_guy"], ["everyone_pinger", "night_owl"], ["laugh_factory", "larper"], ["helper", "help_seeker"],
-  ["reaction_giver", "lightning"], ["silent_supporter", "ghost"], ["complainer", "exam_panic"], ["unsend_king", "editor"],
+const AWARD_ORDER = [
+  "yapper", "reply_guy", "everyone_pinger", "night_owl", "laugh_factory", "larper", "seconder", "complainer", "exam_panic",
+  "helper", "help_seeker", "reaction_giver", "lightning", "silent_supporter", "unsend_king", "editor", "ghost",
 ];
-const PAIR_BG = [C.cobalt, C.lime, C.pink, C.green, C.tangerine, C.lilac, C.ink, C.paper];
+const AWARD_BG = [C.cobalt, C.lime, C.pink, C.green, C.tangerine, C.lilac, C.ink, C.paper];
 
 export function buildSlides(s: Site, person: Person | null): Slide[] {
   const out: Slide[] = [
@@ -505,18 +460,20 @@ export function buildSlides(s: Site, person: Person | null): Slide[] {
     { id: "hours", bg: C.ink, duration: NORMAL, render: () => <Hours s={s} /> },
     { id: "exploded", bg: C.lilac, duration: NORMAL, render: () => <Exploded s={s} /> },
     { id: "owners", bg: C.lime, duration: NORMAL, render: () => <Owners s={s} /> },
-    { id: "seconding", bg: C.cobalt, duration: NORMAL, render: () => <Seconding s={s} /> },
     { id: "media", bg: C.ink, duration: 15000, render: (c) => <TopMedia s={s} c={c} /> },
     { id: "wave", bg: C.pink, duration: NORMAL, render: () => <Wave s={s} /> },
-    { id: "wave-end", bg: C.tangerine, duration: 10000, render: (c) => <WaveEnd s={s} c={c} /> },
+    { id: "wave-end", bg: C.tangerine, duration: 8000, render: () => <WaveEnd s={s} /> },
     ...Array.from({ length: Math.ceil(s.group.larp.length / LARP_PER_SLIDE) }, (_, k): Slide => (
       { id: `larp-${k + 1}`, bg: C.green, duration: k === 0 ? 12000 : 10000, render: () => <Larp s={s} part={k} /> })),
     ...s.group.quiz.map((_, n): Slide => ({ id: `quiz-${n}`, bg: [C.tangerine, C.cobalt, C.pink][n % 3], duration: Infinity, render: (c) => <Quiz s={s} n={n} c={c} /> })),
     { id: "awards", bg: C.ink, duration: 4000, render: () => <AwardsIntro s={s} /> },
-    ...PAIRS.map((keys, i): Slide => ({
-      id: `award-${keys[0]}`, bg: PAIR_BG[i], duration: 10000,
-      render: () => <AwardPair s={s} keys={keys} bg={PAIR_BG[i]} accent={[C.lime, C.cobalt, C.ink, C.ink, C.ink, C.ink, C.lime, C.pink][i]} />,
-    })),
+    ...(() => {
+      const list = AWARD_ORDER.map((k) => s.awards.find((x) => x.key === k)).filter((x): x is Award => !!x && x.rows.length > 0);
+      return list.map((a, i): Slide => ({
+        id: `award-${a.key}`, bg: AWARD_BG[i % AWARD_BG.length], duration: 8000,
+        render: () => <AwardSlide a={a} n={i + 1} total={list.length} bg={AWARD_BG[i % AWARD_BG.length]} />,
+      }));
+    })(),
   ];
   if (!person) {
     out.push({ id: "your-turn", bg: C.lime, duration: Infinity, render: (c) => <YourTurn c={c} s={s} /> });

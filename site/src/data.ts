@@ -5,7 +5,6 @@ export type Msg = {
   pid: string;
   t: string;
   text: string;
-  en?: string;
   reacts: [string, number][];
   n: number;
   media: Media[];
@@ -67,12 +66,18 @@ export type Site = {
   };
   awards: Award[];
   people: Record<string, Person>;
+  avatars: Record<string, string>;
 };
+
+/** pid → profile photo path, filled by loadSite (a missing pid means no photo). */
+export const AVATARS: Record<string, string> = {};
 
 export async function loadSite(): Promise<Site> {
   const r = await fetch("data/site.json");
   if (!r.ok) throw new Error("site.json missing: run `npm run data`");
-  return r.json();
+  const s: Site = await r.json();
+  Object.assign(AVATARS, s.avatars ?? {});
+  return s;
 }
 
 /** "43", "043" and "2303043" all mean roll 2303043. */

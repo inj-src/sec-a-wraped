@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Site } from "./data";
 import { buildSlides, type Ctx } from "./slides";
+import { Arrow, CloseIcon } from "./ui";
 
 const fgFor = (hex: string) => {
   const n = hex.replace("#", "");
@@ -120,7 +121,7 @@ export function Story({ site, initialRoll }: { site: Site; initialRoll: string |
 
   return (
     <div className="stage">
-      <button className="navbtn" style={{ left: "calc(50% - 195px - 84px)" }} onClick={back} disabled={idx === 0} aria-label="Previous slide">←</button>
+      <button className="navbtn" style={{ left: "calc(50% - 195px - 84px)" }} onClick={back} disabled={idx === 0} aria-label="Previous slide"><Arrow dir="left" size={22} /></button>
       <div className="frame" style={{ background: slide.bg, color: fg }} onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={() => { down.current = null; setPressHold(false); }}
         role="region" aria-roledescription="story" aria-label={`Slide ${idx + 1} of ${slides.length}`}>
         {prevSlide && (
@@ -139,16 +140,19 @@ export function Story({ site, initialRoll }: { site: Site; initialRoll: string |
         </div>
         <div className="topbar" style={{ color: fg }}>
           <a href="#/" className="brand label" style={{ color: fg, textDecoration: "none" }} data-no-nav>SEC A Wrapped</a>
-          {isFinite(slide.duration) ? (
-            <button className="pill label" onClick={() => setUserPaused((p) => !p)} aria-pressed={userPaused} data-no-nav>
-              {userPaused ? "▶ Play" : "❚❚ Pause"}
-            </button>
-          ) : (
-            <span className="pill label" style={{ opacity: 0.8 }}>{idx + 1}/{slides.length}</span>
-          )}
+          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            {isFinite(slide.duration) ? (
+              <button className="pill label" onClick={() => setUserPaused((p) => !p)} aria-pressed={userPaused} data-no-nav>
+                {userPaused ? "▶ Play" : "❚❚ Pause"}
+              </button>
+            ) : (
+              <span className="pill label" style={{ opacity: 0.8 }}>{idx + 1}/{slides.length}</span>
+            )}
+            <a href="#/" className="pill round" aria-label="Close the story and go home" title="Home" data-no-nav style={{ color: fg }}><CloseIcon /></a>
+          </div>
         </div>
       </div>
-      <button className="navbtn" style={{ left: "calc(50% + 195px + 32px)" }} onClick={next} disabled={idx >= slides.length - 1} aria-label="Next slide">→</button>
+      <button className="navbtn" style={{ left: "calc(50% + 195px + 32px)" }} onClick={next} disabled={idx >= slides.length - 1} aria-label="Next slide"><Arrow size={22} /></button>
     </div>
   );
 }

@@ -1,20 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import type { Site } from "./data";
 import { MONTHS, MONTHS_LONG, fmt, hourLabel, speedLabel } from "./data";
-import { PersonCard, saveCard } from "./Card";
+import { CardStudio } from "./Card";
 import { Logo } from "./Landing";
-import { Bubble } from "./ui";
+import { Arrow, Bubble } from "./ui";
 
 /** "See more": the full personal stats (Gemini #46 long form + #47 twin and opposite). */
 export function MePage({ site, roll }: { site: Site; roll: string }) {
   const p = site.people[roll];
-  const ref = useRef<HTMLDivElement>(null);
-  const [busy, setBusy] = useState(false);
   useEffect(() => { window.scrollTo(0, 0); }, [roll]);
   if (!p) {
     return (
       <div className="page"><div className="wrap nav"><Logo /></div>
-        <main className="wrap" style={{ padding: "60px 24px" }}><h1 className="display" style={{ fontSize: 48 }}>No card for roll {roll}.</h1><a className="btn" href="#/">Try another roll</a></main>
+        <main className="wrap" style={{ padding: "60px 24px" }}><h1 className="display" style={{ fontSize: 48 }}>No card for roll {roll}.</h1><a className="btn" href="#/">Back to home</a></main>
       </div>
     );
   }
@@ -28,7 +26,12 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
   const vmax = Math.max(0.05, ...vibes.map((v) => v[1]));
   return (
     <div className="page">
-      <div className="wrap nav"><Logo /><a href={`#/story/${roll}`} className="label" style={{ color: "var(--ink)" }}>Replay story →</a></div>
+      <div className="wrap nav"><Logo />
+        <div className="navlinks label">
+          <a href="#/"><Arrow dir="left" size={14} /> Home</a>
+          <a href={`#/story/${roll}`}>Replay<span className="wide">&nbsp;story</span> <Arrow size={14} /></a>
+        </div>
+      </div>
       <main className="wrap">
         <section className="me-hero">
           <div>
@@ -38,17 +41,11 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
             <p style={{ fontSize: 19, lineHeight: 1.5, maxWidth: 34 + "em", marginTop: 18 }}>{p.archetype.line}</p>
             {p.awards.length > 0 && (
               <div className="badges" style={{ marginTop: 18 }}>
-                {p.awards.map((a) => <span key={a.title} className={`badge p${a.place}`}>{a.place === 1 ? "🏆" : a.place === 2 ? "🥈" : "🥉"} {a.title}</span>)}
+                {p.awards.map((a) => <span key={a.title} className={`badge p${a.place}`}><b>{["1st", "2nd", "3rd"][a.place - 1]}</b> {a.title}</span>)}
               </div>
             )}
           </div>
-          <div>
-            <PersonCard p={p} ref={ref} />
-            <button className="btn" style={{ marginTop: 18, width: "100%" }} disabled={busy}
-              onClick={async () => { setBusy(true); try { if (ref.current) await saveCard(ref.current, p); } finally { setBusy(false); } }}>
-              {busy ? "Saving…" : "Save card as image"}
-            </button>
-          </div>
+          <CardStudio p={p} />
         </section>
 
         <div className="sections">
@@ -133,7 +130,7 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
           )}
         </div>
       </main>
-      <footer className="wrap footer">Private page for RUET CSE 23, Section A. <a href="#/">Look up another roll</a></footer>
+      <footer className="wrap footer">Private page for RUET CSE 23, Section A. <a href="#/">Back to home</a></footer>
     </div>
   );
 }
