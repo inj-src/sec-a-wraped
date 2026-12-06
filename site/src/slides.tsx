@@ -858,12 +858,23 @@ function PPeople({ p }: { p: Person }) {
 function PCard({ s, p, c }: { s: Site; p: Person; c: Ctx }) {
   useEffect(() => c.hold(true), [c]);
   return (
-    <CardStudio p={p} compact people={Object.values(s.people)} extra={(cur) => (
-      <a className="rbtn more" href={`#/me/${cur.roll}`} aria-label={`See more about ${cur.name}`}>
-        <span className="rico"><Arrow /></span>
-        <span className="rlab">See more</span>
-      </a>
-    )} />
+    <CardStudio p={p} compact people={Object.values(s.people)} extra={(cur) => <SeeMore cur={cur} />} />
+  );
+}
+
+/** The rail's See more: shortly after the slide opens it grows into a wide "See more →" pill so nobody
+ *  misses it, then folds back into the round button after a moment. */
+function SeeMore({ cur }: { cur: Person }) {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const a = setTimeout(() => setWide(true), 500), b = setTimeout(() => setWide(false), 3300);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, []);
+  return (
+    <a className={`rbtn more${wide ? " wide" : ""}`} href={`#/me/${cur.roll}`} aria-label={`See more about ${cur.name}`}>
+      <span className="rico"><span className="rpill" aria-hidden><span>See more</span></span><Arrow /></span>
+      <span className="rlab">See more</span>
+    </a>
   );
 }
 
