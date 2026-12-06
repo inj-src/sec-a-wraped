@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Media, Msg } from "./data";
 import { AVATARS, fmt } from "./data";
 
@@ -67,14 +67,24 @@ export function Swap({ on, a, b, className = "", style }: { on: boolean; a: Reac
   );
 }
 
-/** Two-phase slides: a teaser line first, then the reveal. 2.6 s gives time to read the teaser. */
+/** The story player's "take the next tap" hook, so slides can reveal on tap instead of skipping. */
+export const SlideIntercept = createContext<((fn: (() => boolean) | null) => void) | null>(null);
+
+/**
+ * Two-phase slides: a teaser first, then the reveal. It comes after 2.6 s, or at once when the
+ * viewer taps (or presses →): that tap is used for the reveal, and the next one moves on.
+ */
 export function useReveal(delay = 2600) {
   const [on, setOn] = useState(reduced());
+  const intercept = useContext(SlideIntercept);
   useEffect(() => {
     if (on) return;
     const t = setTimeout(() => setOn(true), delay);
     return () => clearTimeout(t);
   }, [delay, on]);
+  useEffect(() => {
+    intercept?.(on ? null : () => { setOn(true); return true; });
+  }, [on, intercept]);
   return on;
 }
 

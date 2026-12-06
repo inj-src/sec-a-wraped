@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Site } from "./data";
 import { buildSlides, type Ctx } from "./slides";
-import { Arrow, CloseIcon } from "./ui";
+import { Arrow, CloseIcon, SlideIntercept } from "./ui";
 
 const fgFor = (hex: string) => {
   const n = hex.replace("#", "");
@@ -134,7 +134,7 @@ export function Story({ site, initialRoll }: { site: Site; initialRoll: string |
 
         )}
         <div key={`${gen}-${slide.id}`} className={`slide${prev !== null ? ` enter${idx % 2 ? " alt" : ""}` : ""}`} style={{ background: slide.bg, color: fg }}>
-          {slide.render(ctx)}
+          <SlideIntercept.Provider value={ctx.intercept}>{slide.render(ctx)}</SlideIntercept.Provider>
         </div>
         <div className="bars" style={{ color: fg }} aria-hidden>
           {slides.map((s, i) => (

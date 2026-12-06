@@ -8,3 +8,5 @@ site/public/media/
 site/node_modules/
 site/dist/
 *.tsbuildinfo
+site/.astro/
+site/dist-*/

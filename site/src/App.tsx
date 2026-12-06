@@ -1,12 +1,4 @@
-import { StrictMode, useEffect, useState } from "react";
-import { createRoot } from "react-dom/client";
-import "@fontsource-variable/archivo/wdth.css";
-import "@fontsource/rethink-sans/500.css";
-import "@fontsource/rethink-sans/600.css";
-import "@fontsource/rethink-sans/700.css";
-import "@fontsource/jetbrains-mono/700.css";
-import "@fontsource-variable/noto-sans-bengali/index.css";
-import "./styles.css";
+import { useEffect, useState } from "react";
 import { loadSite, type Site } from "./data";
 import { Landing } from "./Landing";
 import { Story } from "./Story";
@@ -22,7 +14,8 @@ function useHash() {
   return h;
 }
 
-function App() {
+/** The whole site is one React island; routes are hash-based (#/story, #/me/43) so any static host works. */
+export default function App() {
   const [site, setSite] = useState<Site | null>(null);
   const [err, setErr] = useState("");
   const hash = useHash();
@@ -36,4 +29,3 @@ function App() {
   return <Landing site={site} />;
 }
 
-createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);

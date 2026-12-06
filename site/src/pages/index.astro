@@ -1,0 +1,28 @@
+---
+import App from "../App";
+import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource/rethink-sans/500.css";
+import "@fontsource/rethink-sans/600.css";
+import "@fontsource/rethink-sans/700.css";
+import "@fontsource/jetbrains-mono/700.css";
+import "@fontsource-variable/noto-sans-bengali/index.css";
+import "../styles.css";
+
+// <base> makes the app's relative URLs (data/site.json, media/...) work under any BASE_PATH.
+const base = import.meta.env.BASE_URL.endsWith("/") ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f5f1e8" />
+    <meta name="robots" content="noindex" />
+    <base href={base} />
+    <title>SEC A Wrapped 2026</title>
+    <link rel="icon" href="favicon.svg" />
+  </head>
+  <body>
+    <div id="root"><App client:only="react" /></div>
+  </body>
+</html>
