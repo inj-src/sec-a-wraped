@@ -137,30 +137,54 @@ function Owners({ s }: { s: Site }) {
   );
 }
 
+/** Hold a tile (~0.45 s) to open it; a tap or a scroll does nothing to it. */
+function useLongPress(onLong: () => void, ms = 450) {
+  const t = useRef(0), start = useRef<{ x: number; y: number } | null>(null);
+  const cancel = () => { clearTimeout(t.current); start.current = null; };
+  return {
+    onPointerDown: (e: React.PointerEvent) => { start.current = { x: e.clientX, y: e.clientY }; t.current = window.setTimeout(() => { start.current = null; onLong(); }, ms); },
+    onPointerMove: (e: React.PointerEvent) => { const s0 = start.current; if (s0 && Math.hypot(e.clientX - s0.x, e.clientY - s0.y) > 8) cancel(); },
+    onPointerUp: cancel, onPointerCancel: cancel, onPointerLeave: cancel,
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+  };
+}
+
+function MediaTile({ m, i, onOpen, foot }: { m: Msg; i: number; onOpen: () => void; foot: ReactNode }) {
+  const press = useLongPress(onOpen);
+  const x = m.media[0];
+  return (
+    <R i={i}>
+      <div className="mcell" role="button" tabIndex={0} aria-label={`Post by ${m.who}. Press and hold, or press Enter, to open`}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } }} {...press}>
+        <MediaView m={x} />
+        {x.type === "video" && <span className="play" aria-hidden>▶</span>}
+        <span className="cnt">{foot}</span>
+      </div>
+    </R>
+  );
+}
+
 function TopMedia({ s, c }: { s: Site; c: Ctx }) {
   const on = useReveal(2400);
   const [open, setOpen] = useState<Msg | null>(null);
-  const list = s.group.top_media.slice(0, 6);
-  useEffect(() => c.hold(!!open), [open, c]);
+  const [reading, setReading] = useState(false);
+  const top = s.group.top_media.slice(0, 6);
+  const vital = s.group.vital_media;
+  useEffect(() => c.hold(!!open || reading), [open, reading, c]);
   return (
     <>
       <div className="label" style={{ color: C.lime }}>Top images & videos</div>
-      <Swap on={on} className="body h2" style={{ marginTop: 10 }} a={"Some posts said it without words…"} b={"The posts that got the most reactions. Tap one."} />
-      <div className={`mgrid ${on ? "on" : ""}`} style={{ marginTop: 18 }} data-no-nav>
-        {list.map((m, i) => {
-          const x = m.media[0];
-          return (
-            <R i={i} key={m.id}>
-              <button className="mcell" onClick={() => setOpen(m)} aria-label={`Open post by ${m.who}, ${m.n} reactions`} style={{ width: "100%" }}>
-                <MediaView m={x} />
-                {x.type === "video" && <span className="play" aria-hidden>▶</span>}
-                <span className="by">{m.who}</span>
-                <span className="cnt">♥ {m.n}</span>
-              </button>
-            </R>
-          );
-        })}
+      <Swap on={on} className="body h2" style={{ marginTop: 10 }} a={"Some posts said it without words…"} b={"The posts that got the most reactions."} />
+      <div className={`mscroll ${on ? "on" : ""}`} data-no-nav onPointerDown={() => setReading(true)} onWheel={() => setReading(true)}>
+        <div className="mcols">
+          {top.map((m, i) => <MediaTile key={m.id} m={m} i={i} onOpen={() => setOpen(m)} foot={<>♥ {m.n}</>} />)}
+        </div>
+        <div className="label mhead2">Keep scrolling: the posts that set the chat off <span>(💬 = messages in the next 15 min)</span></div>
+        <div className="mcols">
+          {vital.map((m, i) => <MediaTile key={m.id} m={m} i={i + top.length} onOpen={() => setOpen(m)} foot={<>💬 {m.after}</>} />)}
+        </div>
       </div>
+      <div className={`label mhint${on ? " on" : ""}`}>Hold a photo to open it</div>
       {open && <Lightbox m={open} onClose={() => setOpen(null)} />}
     </>
   );
@@ -232,12 +256,19 @@ function RoutineCount({ s }: { s: Site }) {
         <R i={4} className="body h2" style={{ marginTop: 12 }}>{r.versions.length} versions since {shortDate(r.versions[0])}. Some lasted a week.</R>
       </div>
       <div className="grow" />
-      <div className={`rvers ${on ? "on" : ""}`} aria-label={`Routine versions: ${r.versions.map(shortDate).join(", ")}`}>
-        {r.versions.map((d, i) => (
-          <R i={6 + i} key={d} className={i === r.versions.length - 1 ? "now" : ""}>
-            <b>v{i + 1}</b>{shortDate(d)}
-          </R>
-        ))}
+      {/* the routine graveyard: every old version gets a tombstone with how long it lived */}
+      <div className={`grave ${on ? "on" : ""}`} role="img"
+        aria-label={`Routine graveyard: ${r.versions.length - 1} dead versions, v${r.versions.length} still alive`}>
+        {r.versions.map((d, i) => {
+          const last = i === r.versions.length - 1;
+          const end = last ? null : r.versions[i + 1];
+          const days = end ? Math.round((+new Date(end) - +new Date(d)) / 864e5) : 0;
+          return (
+            <R i={6 + i} key={d} className={`stone${last ? " alive" : ""}`} style={{ rotate: `${[-4, 3, -2, 5, -3, 2, -5, 4, -1][i % 9]}deg` }}>
+              {last ? <><b>v{i + 1}</b><span>alive</span><span>for now</span></> : <><i>RIP</i><b>v{i + 1}</b><span>{days}d</span></>}
+            </R>
+          );
+        })}
       </div>
     </>
   );
@@ -256,7 +287,7 @@ function RoutineHero({ s }: { s: Site }) {
           <Avatar pid={r.hero} name={hero?.name ?? "Aabir"} size={76} />
           <div>
             <div className="display" style={{ fontSize: "15cqw" }}>{hero?.name ?? "Aabir"}</div>
-            <div className="label" style={{ marginTop: 6 }}>{r.versions.length} routines redrawn · 0 taka charged</div>
+            <div className="label" style={{ marginTop: 6, lineHeight: 1.5 }}>{r.versions.length} routines redrawn<br />0 taka charged</div>
           </div>
         </R>
         <div style={{ marginTop: 20, display: "grid", gap: 6 }}>

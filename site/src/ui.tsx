@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type SyntheticEvent } from "react";
 import type { Media, Msg } from "./data";
 import { AVATARS, fmt } from "./data";
 
@@ -124,8 +124,12 @@ export function Chips({ reacts, max = 6 }: { reacts: [string, number][]; max?: n
 }
 
 export function MediaView({ m, onOpen }: { m: Media; onOpen?: () => void }) {
-  if (m.type === "video") return <video src={m.src} muted playsInline preload="metadata" onClick={onOpen} />;
-  return <img src={m.src} alt="" className={m.type === "sticker" ? "sticker" : ""} loading="lazy" onClick={onOpen} />;
+  // width/height give the browser the shape up front, so nothing jumps when the file arrives;
+  // the picture then fades in once it has loaded.
+  const size = m.w && m.h ? { width: m.w, height: m.h } : {};
+  const loaded = (e: SyntheticEvent<HTMLImageElement | HTMLVideoElement>) => e.currentTarget.classList.add("ld");
+  if (m.type === "video") return <video src={m.src} muted playsInline preload="metadata" onClick={onOpen} onLoadedData={loaded} className="fadein" {...size} />;
+  return <img src={m.src} alt="" className={`fadein${m.type === "sticker" ? " sticker" : ""}`} onClick={onOpen} onLoad={loaded} {...size} />;
 }
 
 const AV_BG = ["#FF4FB0", "#2E3BFF", "#FF6A1F", "#39D353", "#C9B3FF", "#D4FF3F"];

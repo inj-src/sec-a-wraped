@@ -1,4 +1,4 @@
-export type Media = { type: "image" | "video" | "sticker"; src: string };
+export type Media = { type: "image" | "video" | "sticker"; src: string; w?: number; h?: number };
 export type Msg = {
   id: string;
   who: string;
@@ -59,6 +59,7 @@ export type Site = {
     busiest_days: { day: string; messages: number; people: number; leaders: string[]; top: Msg[] }[];
     seconding: { total: number; rows: Row[]; example: Msg | null };
     top_media: Msg[];
+    vital_media: (Msg & { replies: number; after: number })[];
     wave: Msg[];
     larp: Msg[];
     routine: { versions: string[]; changes: number; hero: string; hero_msgs: Msg[]; stream: Msg[] };

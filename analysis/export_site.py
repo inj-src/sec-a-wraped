@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["psycopg[binary]>=3.2"]
+# dependencies = ["psycopg[binary]>=3.2", "pillow>=11"]
 # ///
 """Build the data for the Wrapped site → site/public/data/site.json (+ copies the media it uses).
 
@@ -20,6 +20,8 @@ from collections import Counter, defaultdict
 from datetime import timedelta, timezone
 
 import psycopg
+import subprocess
+from PIL import Image
 import unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -92,14 +94,39 @@ os.makedirs(os.path.join(OUT, "media"), exist_ok=True)
 used_media = set()
 
 
+def dims(path, video=False):
+    """Pixel size, so the site can reserve the space before the file loads (no jump when it arrives)."""
+    try:
+        if video:
+            out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:stream_side_data=rotation",
+                                  "-of", "json", path], capture_output=True, text=True, timeout=20).stdout
+            st = json.loads(out)["streams"][0]
+            w, h = st["width"], st["height"]
+            if any(abs(int(d.get("rotation", 0))) == 90 for d in st.get("side_data_list", [])):
+                w, h = h, w
+            return w, h
+        with Image.open(path) as im:
+            return im.size
+    except Exception:
+        return None
+
+
 def media_of(mid, kinds=("photo", "sticker")):
     out = []
     for x in media_index.get(mid, []):
         if x.get("kind") in kinds:
-            out.append({"type": "sticker" if x["kind"] == "sticker" else "image", "src": "media/" + x["file"]})
+            o = {"type": "sticker" if x["kind"] == "sticker" else "image", "src": "media/" + x["file"]}
+            d = dims(os.path.join(ROOT, "data", "media", x["file"]))
+            if d:
+                o["w"], o["h"] = d
+            out.append(o)
             used_media.add(("", x["file"]))
     for f in videos.get(mid, []):
-        out.append({"type": "video", "src": "media/" + f})
+        o = {"type": "video", "src": "media/" + f}
+        d = dims(os.path.join(ROOT, "data", "media", "videos", f), video=True)
+        if d:
+            o["w"], o["h"] = d
+        out.append(o)
         used_media.add(("videos", f))
     return out
 
@@ -184,6 +211,18 @@ MEDIA_DROP = {"mid.$gACEpeaNbyYOmgoqqxGgUUUuRMoog"}  # Raiyan's video, removed a
 media_msgs = [m for m in chat if (any(x.get("kind") == "photo" for x in media_index.get(m[0], [])) or m[0] in videos) and not m[5] and m[0] not in MEDIA_DROP]
 media_msgs.sort(key=lambda m: -len(rx_by_msg.get(m[0], [])))
 group["top_media"] = [msg(m[0]) for m in media_msgs[:8]]
+
+# images that started conversations (not the most-reacted ones): ranked by replies and by how many
+# messages followed within 15 minutes, then hand-picked (no routines, exam papers or profiles)
+VITAL_MEDIA = ["mid.$gACEpeaNbyYOiDQitUmb28NYEEezI", "mid.$gACEpeaNbyYOiDUpiK2b3AUUrHkK4", "mid.$gACEpeaNbyYOjmIqg6mdZ0VVyQjJG", "mid.$gACEpeaNbyYOmzRPz12gm86oey2FJ", "mid.$gACEpeaNbyYOjPJkiTWdC1PIKHjrr", "mid.$gACEpeaNbyYOlxH9p-WfkzodLHtVE", "mid.$gACEpeaNbyYOiggm2fGcUMRuyeSBd"]
+reply_count = Counter(m[6] for m in chat if m[6])
+group["vital_media"] = []
+for mid in VITAL_MEDIA:
+    m = by_id[mid]
+    o = msg(mid)
+    o["replies"] = reply_count[mid]
+    o["after"] = sum(1 for x in chat if m[8] < x[8] <= m[8] + 15 * 60 * 1000)
+    group["vital_media"].append(o)
 
 # Student of the Year wave (Gemini #29): 21 Jul 17:41-18:18
 wave = [m for m in chat if "2026-07-21 17:40" <= loc(m[1]).strftime("%Y-%m-%d %H:%M") <= "2026-07-21 18:18"]
