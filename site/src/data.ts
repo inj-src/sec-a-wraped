@@ -59,6 +59,8 @@ export type Site = {
     busiest_days: { day: string; messages: number; people: number; leaders: string[]; top: Msg[] }[];
     seconding: { total: number; rows: Row[]; example: Msg | null };
     top_media: Msg[];
+    /** Photos added by the admin, not from the chat; mixed into the gallery at random spots. */
+    extra_media?: Msg[];
     vital_media: (Msg & { replies: number; after: number })[];
     wave: Msg[];
     wave_end: Msg;
@@ -93,7 +95,7 @@ function mediaInStoryOrder(s: Site): string[] {
     else if (Array.isArray(o)) o.forEach(walk);
     else if (o && typeof o === "object") Object.values(o).forEach(walk);
   };
-  [g.top_media, g.vital_media, g.wave, g.wave_end, g.routine, g.larp, g.quiz].forEach(walk);
+  [g.top_media, g.vital_media, g.extra_media, g.wave, g.wave_end, g.routine, g.larp, g.quiz].forEach(walk);
   found.push(...Object.values(s.avatars ?? {}));
   return [...new Set(found)];
 }

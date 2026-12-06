@@ -209,6 +209,13 @@ function TopMedia({ s, c }: { s: Site; c: Ctx }) {
   const [reading, setReading] = useState(false);
   const top = s.group.top_media.slice(0, 6);
   const vital = s.group.vital_media;
+  // The admin's own photos go in at random spots, new ones each time the slide opens (never first).
+  const posts = useMemo(() => {
+    const out = [...top, ...vital];
+    for (const x of s.group.extra_media ?? []) out.splice(1 + Math.floor(Math.random() * out.length), 0, x);
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s]);
   useEffect(() => c.hold(!!open || reading), [open, reading, c]);
   return (
     <>
@@ -216,7 +223,7 @@ function TopMedia({ s, c }: { s: Site; c: Ctx }) {
       <Tooltip.Provider delayDuration={0}>
       <motion.div layoutScroll className="mscroll on" data-no-nav onPointerDown={() => setReading(true)} onWheel={() => setReading(true)}>
         <div className="mcols">
-          {masonry([...top, ...vital]).map((col, k) => (
+          {masonry(posts).map((col, k) => (
             <div key={k} className="mcol">
               {col.map(({ m, i }) => <MediaTile key={m.id} m={m} i={Math.min(i, 7)} ring={TILE_RING[i % TILE_RING.length]} open={open?.id === m.id} onOpen={() => setOpen(m)} />)}
             </div>
