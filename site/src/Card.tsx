@@ -161,7 +161,7 @@ const hash = (n: number) => {
 /* Feed scaling: a card shrinks the further it sits from the middle, so the neighbours peeking in
    above and below read as "next", and a card grows to full size as it arrives. */
 const PEEK_SCALE = 0.84;
-const RAIL_ROOM = 26;
+const RAIL_ROOM = 12;
 function scaleByDistance(sw: SwiperT) {
   sw.slides.forEach((el) => {
     const pr = (el as HTMLElement & { progress: number }).progress;
