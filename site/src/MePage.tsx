@@ -1,14 +1,119 @@
-import { useEffect } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { MotionConfig, motion, useInView, type Variants } from "motion/react";
 import type { Site } from "./data";
 import { MONTHS, MONTHS_LONG, fmt, hourLabel, speedLabel } from "./data";
 import { CardStudio } from "./Card";
 import { Logo } from "./Landing";
-import { Arrow, Bubble, FitText } from "./ui";
+import { Arrow, Avatar, Bubble, CountUp, FitText } from "./ui";
+import "./me.css";
 
-/** "See more": the full personal stats (Gemini #46 long form + #47 twin and opposite). */
+/*
+ * "See more": the story, laid flat. Every chapter is one full-bleed poster band in the story's
+ * colours (one idea, one huge number, ruled rows instead of boxes), and the sticky bar on top
+ * mirrors the story's progress dashes: one dash per chapter, filling as you scroll.
+ */
+
+const EASE = [0.16, 1, 0.3, 1] as const;
+const rise = {
+  initial: { opacity: 0, y: 28 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, amount: 0.2 },
+  transition: { duration: 0.7, ease: EASE },
+};
+/** Bars grow from their base, one after another, once the chart scrolls into view. */
+const growY: Variants = { off: { scaleY: 0 }, on: (i: number) => ({ scaleY: 1, transition: { delay: 0.15 + i * 0.035, duration: 0.6, ease: EASE } }) };
+const growX: Variants = { off: { scaleX: 0 }, on: (i: number) => ({ scaleX: 1, transition: { delay: 0.1 + i * 0.08, duration: 0.8, ease: EASE } }) };
+const chart = { initial: "off", whileInView: "on", viewport: { once: true, amount: 0.4 } } as const;
+
+/** A number that counts up the first time it is on screen (CountUp already respects reduced motion). */
+function Num({ to }: { to: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const seen = useInView(ref, { once: true, amount: 0.6 });
+  return <span ref={ref} className="me-num"><CountUp to={to} start={seen} ms={1100} /></span>;
+}
+
+const Row = ({ k, v, s, stack }: { k: string; v: ReactNode; s?: ReactNode; stack?: boolean }) => (
+  <motion.div className={`me-row${stack ? " stack" : ""}`} {...rise}>
+    <div className="label k">{k}</div>
+    <div className="v">{v}</div>
+    {s && <div className="s">{s}</div>}
+  </motion.div>
+);
+
+/** A very long message is folded to a few lines with a fade, and a button opens the rest. */
+function Long({ long, children }: { long: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  if (!long) return <div className="me-long">{children}</div>;
+  return (
+    <div className={`me-long folded${open ? " open" : ""}`}>
+      {children}
+      {!open && <button className="label me-more" onClick={() => setOpen(true)}>Read all <Arrow dir="down" size={12} /></button>}
+    </div>
+  );
+}
+
+type Chapter = { id: string; name: string };
+
+/** One poster band: chapter number + headline on the left (sticky on desktop), content on the right. */
+function Band({ ch, n, total, tone, kicker, title, children, refCb }: {
+  ch: Chapter; n: number; total: number; tone: string; kicker: string; title: ReactNode; children: ReactNode;
+  refCb: (el: HTMLElement | null) => void;
+}) {
+  return (
+    <section ref={refCb} className={`me-band t-${tone}`} aria-labelledby={`me-h-${ch.id}`}>
+      <div className="me-in">
+        <motion.header className="me-head" {...rise}>
+          <div className="label">{String(n).padStart(2, "0")} / {String(total).padStart(2, "0")} · {kicker}</div>
+          <h2 id={`me-h-${ch.id}`} className="display">{title}</h2>
+        </motion.header>
+        <div className="me-body">{children}</div>
+      </div>
+    </section>
+  );
+}
+
+/** Fills each progress dash with how far you are through its chapter. Writes CSS vars, no re-renders. */
+function useChapterProgress(sections: React.RefObject<(HTMLElement | null)[]>, dashes: React.RefObject<(HTMLElement | null)[]>) {
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const mid = window.innerHeight * 0.35;
+      const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      sections.current.forEach((el, i) => {
+        const d = dashes.current[i];
+        if (!el || !d) return;
+        const r = el.getBoundingClientRect();
+        const p = atEnd ? 1 : Math.min(1, Math.max(0, (mid - r.top) / r.height));
+        d.style.setProperty("--p", String(p));
+      });
+    };
+    const on = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", on, { passive: true });
+    window.addEventListener("resize", on);
+    return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); cancelAnimationFrame(raf); };
+  }, [sections, dashes]);
+}
+
+const PLACE = ["1st", "2nd", "3rd"];
+
 export function MePage({ site, roll }: { site: Site; roll: string }) {
   const p = site.people[roll];
   useEffect(() => { window.scrollTo(0, 0); }, [roll]);
+  const sections = useRef<(HTMLElement | null)[]>([]);
+  const dashes = useRef<(HTMLElement | null)[]>([]);
+  useChapterProgress(sections, dashes);
+
+  // Name → pid, so the people chapter can show real profile photos for twin, fan and bestie.
+  const pidByName = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const x of Object.values(site.people)) if (!m.has(x.name)) m.set(x.name, x.pid);
+    return m;
+  }, [site]);
+  // Everyone's message count, loudest first: the skyline you stand in.
+  const skyline = useMemo(() => Object.values(site.people).map((x) => x.messages).sort((a, b) => b - a), [site]);
+
   if (!p) {
     return (
       <div className="page"><div className="wrap nav"><Logo /></div>
@@ -16,121 +121,255 @@ export function MePage({ site, roll }: { site: Site; roll: string }) {
       </div>
     );
   }
+
+  const chapters: Chapter[] = [
+    { id: "you", name: "You" },
+    { id: "numbers", name: "The year in numbers" },
+    { id: "when", name: "When you talked" },
+    { id: "vibe", name: "What your messages were" },
+    { id: "hid", name: "The stuff you hid" },
+    { id: "people", name: "Who was around" },
+    ...(p.top_messages.length ? [{ id: "bangers", name: "Your most-reacted messages" }] : []),
+  ];
+  const total = chapters.length;
+  const reg = (i: number) => (el: HTMLElement | null) => { sections.current[i] = el; };
+  const jump = (i: number) => sections.current[i]?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+
+  const silent = p.messages === 0;
   const maxM = Math.max(1, ...p.months);
   const topM = p.months.indexOf(Math.max(...p.months));
-  const bn = p.bangla_share ?? 0;
-  const vibes: [string, number, string][] = [
-    ["Funny", p.vibe.funny, "var(--pink)"], ["Helpful", p.vibe.helpful, "var(--green)"],
-    ["Savage", p.vibe.savage, "var(--tangerine)"], ["Wholesome", p.vibe.wholesome, "var(--cobalt)"],
-  ];
+  const bn = p.bangla_share;
+  const bnPct = bn === null ? 0 : Math.round(bn * 100);
+  const vibes: [string, number][] = [["Funny", p.vibe.funny], ["Helpful", p.vibe.helpful], ["Savage", p.vibe.savage], ["Wholesome", p.vibe.wholesome]];
   const vmax = Math.max(0.05, ...vibes.map((v) => v[1]));
-  return (
-    <div className="page">
-      <div className="wrap nav"><Logo />
-        <div className="navlinks label">
-          <a href="#/"><Arrow dir="left" size={14} /> Home</a>
-          <a href={`#/story/${roll}`}>Replay<span className="wide">&nbsp;story</span> <Arrow size={14} /></a>
-        </div>
-      </div>
-      <main className="wrap">
-        <section className="me-hero">
-          <div>
-            <div className="label">Roll {p.roll}{p.cr ? " · CR" : ""}</div>
-            <h1 className="display"><FitText>{p.name}</FitText></h1>
-            <div className="badge" style={{ display: "inline-block", background: "var(--ink)", color: "var(--lime)", borderColor: "var(--ink)", rotate: "-2deg" }}>{p.archetype.title} · {p.archetype.bangla}</div>
-            <p style={{ fontSize: 19, lineHeight: 1.5, maxWidth: 34 + "em", marginTop: 18 }}>{p.archetype.line}</p>
-            {p.awards.length > 0 && (
-              <div className="badges" style={{ marginTop: 18 }}>
-                {p.awards.map((a) => <span key={a.title} className={`badge p${a.place}`}><b>{["1st", "2nd", "3rd"][a.place - 1]}</b> {a.title}</span>)}
-              </div>
-            )}
-          </div>
-          <CardStudio p={p} />
-        </section>
+  const topVibe = vibes.reduce((a, b) => (b[1] > a[1] ? b : a));
+  const awards = [...p.awards].sort((a, b) => a.place - b.place).map((a) => {
+    const full = site.awards.find((x) => x.title === a.title);
+    const row = full?.rows.find((r) => r.pid === p.pid);
+    return { ...a, line: full?.line, stat: row && full ? `${fmt(row.value)} ${full.unit}` : null };
+  });
+  const st = p.stealth;
+  const skyMax = Math.max(1, skyline[0] ?? 1);
 
-        <div className="sections">
-          <section className="box wide">
-            <div className="label">Your numbers</div>
-            <h2 className="display">The year in numbers</h2>
-            <div className="stats">
-              <div className="stat"><div className="label">Messages</div><div className="v">{fmt(p.messages)}</div><div className="s">#{p.rank} of {p.of}</div></div>
-              <div className="stat"><div className="label">Active days</div><div className="v">{p.active_days}</div><div className="s">days you said something</div></div>
-              <div className="stat"><div className="label">Peak hour</div><div className="v">{hourLabel(p.peak_hour)}</div><div className="s">your busiest hour</div></div>
-              <div className="stat"><div className="label">Best month</div><div className="v">{p.best_month ? MONTHS_LONG[p.best_month - 1] : "-"}</div><div className="s">{p.best_month ? `${p.months[p.best_month - 1]} messages` : ""}</div></div>
-              <div className="stat"><div className="label">Reactions in</div><div className="v">{fmt(p.reactions_received)}</div><div className="s">{p.top_received.map(([e, n]) => `${e} ${n}`).join("  ")}</div></div>
-              <div className="stat"><div className="label">Reactions out</div><div className="v">{fmt(p.reactions_given)}</div><div className="s">{p.signature ? `mostly ${p.signature.emoji}` : ""}</div></div>
-              <div className="stat"><div className="label">Reaction speed</div><div className="v">{speedLabel(p.reaction_speed)}</div><div className="s">typical time to react</div></div>
-              <div className="stat"><div className="label">Larp moments</div><div className="v">{p.larp}</div><div className="s">big claims spotted</div></div>
+  const titles = {
+    numbers: silent ? "Not one message. Legend." : <>#{p.rank} loudest of {p.of}.</>,
+    when: silent ? "Silent all year." : p.best_month ? <>{MONTHS_LONG[p.best_month - 1]} was your month.</> : "Quiet, all year round.",
+    vibe: silent ? "No messages, no vibe." : topVibe[1] > 0 ? <>Mostly {topVibe[0].toLowerCase()}.</> : "Hard to read.",
+    hid: st.unsent > 0 ? <>{st.unsent} unsent. We noticed.</> : st.edited > 0 ? <>{st.edited} edited. Second thoughts.</> : "Nothing to hide.",
+    people: p.twin ? <>Your chat twin is {p.twin.name}.</> : p.fan ? <>{p.fan.name} was your #1 fan.</> : "Who was around.",
+  };
+
+  const Face = ({ name, size = 44 }: { name: string; size?: number }) => {
+    const pid = pidByName.get(name);
+    return pid ? <Avatar pid={pid} name={name} size={size} /> : null;
+  };
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="page me-page">
+        {/* Sticky chrome, like the story's: back, title, replay, and one dash per chapter. */}
+        <div className="me-top">
+          <div className="me-bar">
+            <a href="#/" className="label me-link"><Arrow dir="left" size={14} /> Home</a>
+            <span className="label me-title">SEC A Wrapped · #{p.roll.slice(-2)}</span>
+            <a href={`#/story/${roll}`} className="label me-link">Replay<span className="me-wide">&nbsp;story</span> <Arrow size={14} /></a>
+          </div>
+          <nav className="me-dashes" aria-label="Chapters">
+            {chapters.map((c, i) => (
+              <button key={c.id} onClick={() => jump(i)} aria-label={`Jump to ${c.name}`} title={c.name}>
+                <i ref={(el) => { dashes.current[i] = el; }} />
+              </button>
+            ))}
+          </nav>
+        </div>
+
+        <main>
+          {/* 01 · You: name, archetype sticker, awards, and the share card. */}
+          <section ref={reg(0)} className="me-band me-intro t-ink" aria-label={p.name}>
+            <div className="me-tile a" aria-hidden />
+            <div className="me-tile b" aria-hidden />
+            <div className="me-in me-hero-in">
+              <div className="me-hero-text">
+                <motion.div className="label" {...rise}>01 / {String(total).padStart(2, "0")} · Roll {p.roll}{p.cr ? " · CR" : ""}</motion.div>
+                <motion.h1 className="display me-name" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }}>
+                  <FitText size="clamp(64px, 19vw, 150px)" lines={2}>{p.name}</FitText>
+                </motion.h1>
+                <motion.div className="me-sticker" initial={{ opacity: 0, rotate: 4, scale: 0.92 }} animate={{ opacity: 1, rotate: -3, scale: 1 }}
+                  transition={{ type: "spring", stiffness: 260, damping: 18, delay: 0.25 }}>
+                  <div className="display">{p.archetype.title}</div>
+                  <div className="label">{p.archetype.bangla}</div>
+                </motion.div>
+                <motion.p className="me-line" {...rise}>{p.archetype.line}</motion.p>
+                {awards.length > 0 && (
+                  <div className="me-awards">
+                    <motion.div className="label me-sub" {...rise}>{awards.length === 1 ? "Your award" : `Your ${awards.length} awards`}</motion.div>
+                    {awards.map((a) => (
+                      <motion.div key={a.title} className="me-award" {...rise}>
+                        <span className={`me-medal p${a.place}`}>{PLACE[a.place - 1]}</span>
+                        <div className="me-award-t">
+                          <div className="display">{a.title}</div>
+                          {a.line && <div className="me-award-l">{a.line}</div>}
+                        </div>
+                        {a.stat && <div className="label me-award-s">{a.stat}</div>}
+                      </motion.div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <motion.div className="me-card" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE, delay: 0.15 }}>
+                <div className="label me-sub">Your card · save it, post it</div>
+                <CardStudio p={p} />
+              </motion.div>
             </div>
           </section>
 
-          <section className="box">
-            <div className="label">Your months</div>
-            <h2 className="display">When you talked</h2>
-            <div className="pmonths">
+          {/* 02 · Numbers: the message count, where it puts you among everyone, then the rest as ruled rows. */}
+          <Band ch={chapters[1]} n={2} total={total} tone="lime" kicker="The year in numbers" title={titles.numbers} refCb={reg(1)}>
+            <motion.div className="me-hero-num" {...rise}>
+              <div className="display me-big"><Num to={p.messages} /></div>
+              <div className="label">messages sent · #{p.rank} of {p.of}</div>
+            </motion.div>
+            <motion.div className="me-sky" role="img" aria-label={`Everyone's message count, loudest first. You are #${p.rank} of ${p.of}.`} {...chart}>
+              {skyline.slice(0, p.of).map((v, i) => (
+                <motion.i key={i} custom={i * 0.25} variants={growY} className={i === p.rank - 1 ? "me" : ""}
+                  style={{ height: `${Math.max(2, Math.sqrt(v / skyMax) * 100)}%` }} />
+              ))}
+              <span className="me-pin label" style={{ left: `${((p.rank - 0.5) / p.of) * 100}%` }}>You</span>
+            </motion.div>
+            <div className="me-rows two">
+              <Row k="Reactions in" v={<Num to={p.reactions_received} />} s={p.top_received.length ? p.top_received.map(([e, n]) => <span key={e} className="me-emo">{e} {n}</span>) : "on your messages"} />
+              <Row k="Reactions out" v={<Num to={p.reactions_given} />} s={p.signature ? <>mostly <span className="me-emo">{p.signature.emoji}</span></> : "given to others"} />
+              <Row k="Reaction speed" v={speedLabel(p.reaction_speed)} s="typical time to react" />
+              <Row k="Larp moments" v={<Num to={p.larp} />} s="big claims spotted" />
+            </div>
+          </Band>
+
+          {/* 03 · When: the month chart, plus the time-shaped stats. */}
+          <Band ch={chapters[2]} n={3} total={total} tone="cobalt" kicker="When you talked" title={titles.when} refCb={reg(2)}>
+            <motion.div className="me-months" role="img" aria-label={`Messages per month: ${p.months.map((v, i) => `${MONTHS[i]} ${v}`).join(", ")}`} {...chart}>
               {p.months.map((v, i) => (
                 <div className="col" key={i}>
-                  <div className={`b${i === topM && v > 0 ? " top" : ""}`} style={{ height: `${(v / maxM) * 100}%` }} title={`${MONTHS[i]}: ${v}`} />
-                  <span>{MONTHS[i][0]}</span>
+                  <span className="n">{v > 0 ? v : ""}</span>
+                  <div className="track"><motion.i custom={i} variants={growY} className={i === topM && v > 0 ? "top" : ""} style={{ height: `${(v / maxM) * 100}%` }} /></div>
+                  <span className="m label">{MONTHS[i][0]}</span>
                 </div>
               ))}
+            </motion.div>
+            <div className="me-rows">
+              <Row k="Best month" v={p.best_month ? MONTHS_LONG[p.best_month - 1] : "-"} s={p.best_month ? `${p.months[p.best_month - 1]} messages` : "no messages yet"} />
+              <Row k="Active days" v={<Num to={p.active_days} />} s="days you said something" />
+              <Row k="Peak hour" v={hourLabel(p.peak_hour)} s="your busiest hour" />
             </div>
-          </section>
+          </Band>
 
-          <section className="box">
-            <div className="label">Your vibe</div>
-            <h2 className="display">What your messages were</h2>
-            {vibes.map(([k, v, col]) => (
-              <div className="vrow" key={k}>
-                <span>{k}</span>
-                <div className="track"><i style={{ width: `${(v / vmax) * 100}%`, background: col }} /></div>
-                <span style={{ textAlign: "right" }}>{Math.round(v * 100)}%</span>
+          {/* 04 · Vibe: four bars, the winner called out; then Bangla vs Banglish as one split bar. */}
+          <Band ch={chapters[3]} n={4} total={total} tone="pink" kicker="What your messages were" title={titles.vibe} refCb={reg(3)}>
+            <motion.div className="me-vibes" {...chart}>
+              {vibes.map(([k, v], i) => (
+                <div className={`me-vibe${!silent && k === topVibe[0] && v > 0 ? " top" : ""}`} key={k}>
+                  <div className="display k">{k}</div>
+                  <div className="display pct">{Math.round(v * 100)}%</div>
+                  <div className="track"><motion.i custom={i} variants={growX} style={{ width: `${(v / vmax) * 100}%` }} /></div>
+                </div>
+              ))}
+            </motion.div>
+            <motion.div className="me-lang" {...rise}>
+              <div className="label me-sub">Bangla vs Banglish</div>
+              {bn === null ? (
+                <p className="me-note">Not enough text to tell.</p>
+              ) : (
+                <>
+                  <div className="split">
+                    <i className="bn-part" style={{ flexGrow: Math.max(bnPct, 0.5) }} />
+                    <i className="en-part" style={{ flexGrow: Math.max(100 - bnPct, 0.5) }} />
+                  </div>
+                  <div className="ends">
+                    <span><b className="bn">বাংলা</b> {bnPct}%</span>
+                    <span><b>Banglish</b> {100 - bnPct}%</span>
+                  </div>
+                </>
+              )}
+            </motion.div>
+          </Band>
+
+          {/* 05 · Hid: four counts as a ruled 2×2 grid; "unsent" wears a strike-through. */}
+          <Band ch={chapters[4]} n={5} total={total} tone="tangerine" kicker="The stuff you hid" title={titles.hid} refCb={reg(4)}>
+            <div className="me-hid">
+              {([
+                ["Unsent", st.unsent, "messages you took back", st.unsent > 0 ? "strike" : ""],
+                ["Edited", st.edited, "second drafts", ""],
+                ["Bumps", st.bumps, "old messages you dragged back up", ""],
+                ["@everyone", st.everyone, `times you pinged all ${p.of}`, ""],
+              ] as const).map(([k, v, s, cls]) => (
+                <motion.div className="cell" key={k} {...rise}>
+                  <div className="label">{k}</div>
+                  <div className={`display v ${cls}`}><Num to={v} /></div>
+                  <div className="s">{s}</div>
+                </motion.div>
+              ))}
+            </div>
+          </Band>
+
+          {/* 06 · People: twin versus opposite, then fan and bestie. */}
+          <Band ch={chapters[5]} n={6} total={total} tone="paper" kicker="Who was around" title={titles.people} refCb={reg(5)}>
+            <motion.div className="me-vs" {...rise}>
+              <div className="side twin">
+                <div className="label">Chat twin</div>
+                {p.twin ? (
+                  <>
+                    <div className="who"><Face name={p.twin.name} size={40} /><span className="display">{p.twin.name}</span></div>
+                    <div className="display pct">{p.twin.match}%</div>
+                    <div className="s">same rhythm and emojis</div>
+                  </>
+                ) : <div className="s">needs 30+ messages</div>}
               </div>
-            ))}
-            <div className="label" style={{ marginTop: 20 }}>Bangla vs Banglish</div>
-            <div className="meter" style={{ marginTop: 8 }}>
-              <i style={{ width: `${bn * 100}%`, background: "var(--green)" }} />
-              <i style={{ width: `${(1 - bn) * 100}%`, background: "var(--lilac)" }} />
+              <div className="side opp">
+                <div className="label">Total opposite</div>
+                {p.opposite ? (
+                  <>
+                    <div className="who"><Face name={p.opposite.name} size={40} /><span className="display">{p.opposite.name}</span></div>
+                    <div className="display pct">{p.opposite.match}%</div>
+                    <div className="s">only this alike</div>
+                  </>
+                ) : <div className="s">needs 30+ messages</div>}
+              </div>
+            </motion.div>
+            <div className="me-rows">
+              <Row stack k="#1 fan" v={p.fan ? <span className="who"><Face name={p.fan.name} size={36} />{p.fan.name}</span> : "-"} s={p.fan ? `${p.fan.count} reactions on your messages` : "nobody yet"} />
+              <Row stack k="Chat bestie" v={p.bestie ? <span className="who"><Face name={p.bestie.name} size={36} />{p.bestie.name}</span> : "-"} s={p.bestie ? `${p.bestie.to} replies from you, ${p.bestie.from} back` : "nobody yet"} />
             </div>
-            <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700, marginTop: 6 }}>
-              <span>বাংলা {Math.round(bn * 100)}%</span><span>Banglish {Math.round((1 - bn) * 100)}%</span>
-            </div>
-          </section>
+          </Band>
 
-          <section className="box">
-            <div className="label">Stealth meter</div>
-            <h2 className="display">The stuff you hid</h2>
-            <div className="stats">
-              <div className="stat"><div className="label">Unsent</div><div className="v">{p.stealth.unsent}</div></div>
-              <div className="stat"><div className="label">Edited</div><div className="v">{p.stealth.edited}</div></div>
-              <div className="stat"><div className="label">Bumps</div><div className="v">{p.stealth.bumps}</div></div>
-              <div className="stat"><div className="label">@everyone</div><div className="v">{p.stealth.everyone}</div></div>
-            </div>
-          </section>
-
-          <section className="box">
-            <div className="label">Your people</div>
-            <h2 className="display">Who was around</h2>
-            <div className="stats">
-              <div className="stat"><div className="label">#1 fan</div><div className="v" style={{ fontSize: 22 }}>{p.fan?.name ?? "-"}</div><div className="s">{p.fan ? `${p.fan.count} reactions on your messages` : ""}</div></div>
-              <div className="stat"><div className="label">Chat bestie</div><div className="v" style={{ fontSize: 22 }}>{p.bestie?.name ?? "-"}</div><div className="s">{p.bestie ? `${p.bestie.to} replies from you, ${p.bestie.from} back` : ""}</div></div>
-              <div className="stat"><div className="label">Chat twin</div><div className="v" style={{ fontSize: 22 }}>{p.twin?.name ?? "-"}</div><div className="s">{p.twin ? `${p.twin.match}% same rhythm and emojis` : "needs 30+ messages"}</div></div>
-              <div className="stat"><div className="label">Total opposite</div><div className="v" style={{ fontSize: 22 }}>{p.opposite?.name ?? "-"}</div><div className="s">{p.opposite ? `only ${p.opposite.match}% alike` : "needs 30+ messages"}</div></div>
-            </div>
-          </section>
-
+          {/* 07 · Bangers: the messages themselves, as chat, ranked. */}
           {p.top_messages.length > 0 && (
-            <section className="box wide">
-              <div className="label">Your bangers</div>
-              <h2 className="display">Your most-reacted messages</h2>
-              <div className="msgs" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
-                {p.top_messages.map((m) => <Bubble key={m.id} m={m} />)}
-              </div>
-            </section>
+            <Band ch={chapters[6]} n={7} total={total} tone="lilac" kicker="Your most-reacted messages" title="The ones that landed." refCb={reg(6)}>
+              <ol className="me-bangers">
+                {p.top_messages.map((m, i) => (
+                  <motion.li key={m.id} {...rise}>
+                    <span className="display rank">{i + 1}</span>
+                    <Long long={m.text.length > 420}><Bubble m={m} /></Long>
+                  </motion.li>
+                ))}
+              </ol>
+            </Band>
           )}
-        </div>
-      </main>
-      <footer className="wrap footer">Private page for RUET CSE 23, Section A. <a href="#/">Back to home</a></footer>
-    </div>
+
+          <section className="me-band me-outro t-ink">
+            <div className="me-in me-solo">
+              <motion.div {...rise}>
+                <div className="label">The end · for now</div>
+                <h2 className="display">That was your 2026, {p.name}.</h2>
+                <div className="acts">
+                  <a className="btn lime" href={`#/story/${roll}`}>Replay story <Arrow /></a>
+                  <a className="btn ghost" href="#/">Back to home</a>
+                </div>
+                <p className="me-foot">Private page for RUET CSE 23, Section A.</p>
+              </motion.div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </MotionConfig>
   );
 }
+
