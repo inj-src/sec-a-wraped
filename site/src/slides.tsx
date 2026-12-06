@@ -298,7 +298,6 @@ function AwardsIntro({ s }: { s: Site }) {
 }
 
 const unitText = (a: Award, v: number) => {
-  if (a.key === "lightning") return `${v} sec`;
   if (a.key === "silent_supporter") return `${v} reacts / msg`;
   if (a.key === "ghost") return `${v} messages`;
   return `${fmt(v)} ${a.unit}`;
@@ -457,7 +456,7 @@ function PCard({ p, c }: { p: Person; c: Ctx }) {
 
 const AWARD_ORDER = [
   "yapper", "reply_guy", "everyone_pinger", "night_owl", "laugh_factory", "larper", "seconder", "complainer", "exam_panic",
-  "helper", "help_seeker", "reaction_giver", "lightning", "silent_supporter", "unsend_king", "editor", "ghost",
+  "helper", "help_seeker", "silent_supporter", "unsend_king", "editor", "ghost",
 ];
 const AWARD_BG = [C.cobalt, C.lime, C.pink, C.green, C.tangerine, C.lilac, C.ink, C.paper];
 

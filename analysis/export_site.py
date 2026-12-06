@@ -224,8 +224,7 @@ AWARDS = [  # (source, key, title, line, unit)
     ("label", "larper", "Top Larper", "Made the boldest claims with the least evidence.", "larp points"),
     ("label", "helper", "Top Helper", "Answered the most questions and shared the useful stuff.", "help points"),
     ("label", "help_seeker", "Bhai Ektu Jodi", "Asked the chat for help more than anyone else.", "asks"),
-    ("stat", "reaction_giver", "Professional Reactor", "Handed out the most reactions all year.", "reactions"),
-    ("stat", "lightning", "Lightning Reactor", "Reacted to new messages faster than anyone else.", "sec median"),
+    # Professional Reactor and Lightning Reactor removed at the admin's request
     ("stat", "silent_supporter", "Silent Supporter", "Barely typed a word, still reacted to everything.", "reactions per message"),
     ("label", "complainer", "Professional Complainer", "Filed the most complaints and rants all year.", "complaints"),
     ("label", "exam_panic", "Exam Panic Button", "Led the section in CT, lab and routine panic.", "panics"),
