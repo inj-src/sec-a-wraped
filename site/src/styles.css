@@ -375,6 +375,7 @@ img, video { display: block; max-width: 100%; }
   .fan:hover .mini.m3 { transform: translate(190px, 12px) rotate(14deg); }
 }
 .fan .play { position: absolute; left: 50%; bottom: 0; translate: -50% 0; width: 64px; height: 64px; border-radius: 50%; background: var(--lime); color: var(--ink); display: grid; place-items: center; border: 2.5px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); z-index: 5; }
+.fan .playlab { display: none; }
 .lstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding-top: 8px; padding-bottom: 64px; }
 .lstats > div { border-top: 2.5px solid var(--ink); padding-top: 14px; display: flex; flex-direction: column; gap: 6px; }
 .lstats b { font-size: clamp(44px, 5.4vw, 72px); }
@@ -388,7 +389,8 @@ img, video { display: block; max-width: 100%; }
   .mini.m1 { transform: translate(-35px, -4px) rotate(-4deg); }
   .mini.m2 { transform: translate(35px, 2px) rotate(4deg); }
   .mini.m3 { transform: translate(105px, 16px) rotate(11deg); }
-  .fan .play { width: 54px; height: 54px; bottom: 6px; }
+  .fan .play { width: auto; height: 56px; bottom: 8px; border-radius: 999px; padding: 0 22px 0 26px; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  .fan .playlab { display: inline; font-family: var(--display); font-weight: 800; font-stretch: 105%; font-size: 19px; }
   .lhero h1 { font-size: clamp(44px, 13vw, 80px); margin-top: 10px; }
   .lhero .lead { font-size: 17px; }
   .btn.big, .btn.big2 { width: 100%; }
