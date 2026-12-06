@@ -436,7 +436,7 @@ for f in glob.glob(os.path.join(ROOT, "data", "media", "avatars", "*")):
         continue
     shutil.copy2(f, os.path.join(OUT, "media", "avatars", pid + ext))
     avatars[pid] = f"media/avatars/{pid}{ext}"
-# the group's Messenger photo (only a 100 px copy exists), for the intro slide
+# the group photo (square crop of the original artwork), for the intro slide
 shutil.copy2(os.path.join(ROOT, "data", "media", "group_icon.jpg"), os.path.join(OUT, "media", "group_icon.jpg"))
 
 site = {"title": "SEC A Wrapped 2026", "group_name": "RUET CSE 23 (SEC A)", "group": group, "awards": awards, "people": cards,
