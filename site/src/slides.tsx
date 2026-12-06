@@ -502,7 +502,8 @@ function Quiz({ s, n, c }: { s: Site; n: number; c: Ctx }) {
   }, [pick, c]);
   return (
     <>
-      <div className="t" style={{ marginTop: 16 }}>
+      <div className="body h t" style={{ marginTop: 10 }}>Who said this?</div>
+      <div className="t" style={{ marginTop: 18 }}>
         <Bubble m={q.quote} masked={!pick} showMedia={false} style={{ fontSize: 19 }} />
       </div>
       <div style={{ display: "grid", gap: 10, marginTop: 22 }} data-no-nav>
