@@ -515,10 +515,10 @@ for pid, c in cards.items():
         t, bn_name, line = "The Real CR", "Asol CR", "Announcements, @everyone and answers. The section runs on you."
     c["archetype"] = {"key": k, "title": t, "bangla": bn_name, "line": line}
 
-# Hand-picked taglines and lines (data/member-titles.md, written by the user). The tagline is the one name on
+# Hand-picked taglines and lines (analysis/member-taglines.md, written by the user). The tagline is the one name on
 # the sticker (it replaces the computed title and its small Bangla line); an empty one keeps the computed
 # title. An empty Line hides it on the site.
-TITLES_MD = os.path.join(ROOT, "data", "member-titles.md")
+TITLES_MD = os.path.join(ROOT, "analysis", "member-taglines.md")
 if os.path.exists(TITLES_MD):
     cols = None
     for row in open(TITLES_MD, encoding="utf-8"):
