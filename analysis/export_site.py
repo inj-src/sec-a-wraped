@@ -515,8 +515,8 @@ for pid, c in cards.items():
         t, bn_name, line = "The Real CR", "Asol CR", "Announcements, @everyone and answers. The section runs on you."
     c["archetype"] = {"key": k, "title": t, "bangla": bn_name, "line": line}
 
-# Hand-picked titles, taglines and lines (data/member-titles.md, written by the user). An empty Title keeps
-# the computed one; an empty Tagline or Line hides it on the site.
+# Hand-picked taglines and lines (data/member-titles.md, written by the user); the title stays the computed
+# archetype. An empty Tagline or Line hides it on the site.
 TITLES_MD = os.path.join(ROOT, "data", "member-titles.md")
 if os.path.exists(TITLES_MD):
     cols = None
@@ -531,9 +531,7 @@ if os.path.exists(TITLES_MD):
         a = cards.get(r.get("roll", ""), {}).get("archetype")
         if a is None:
             continue
-        if r.get("title"):
-            a["title"] = r["title"]
-        if "tagline" in r:
+        if "tagline" in r and r["tagline"] != a["title"]:  # a tagline that just repeats the title keeps the computed one
             a["bangla"] = r["tagline"]
         if "line" in r:
             a["line"] = r["line"]
